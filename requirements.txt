@@ -1,0 +1,17 @@
+# Primary modality (Modules 1, 2-Text, 3A, 4, 5, 6)
+datasets
+pandas
+numpy
+scikit-learn
+joblib
+matplotlib
+seaborn
+nltk
+streamlit
+
+# Module 2 secondary modalities (Image, Audio, EEG/ECG)
+pillow
+opencv-python-headless
+scipy
+librosa
+soundfile
