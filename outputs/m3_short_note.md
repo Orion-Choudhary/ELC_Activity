@@ -1,0 +1,7 @@
+We extracted sublinear word unigram and bigram TF-IDF features (`ngram_range=(1, 2)`, `min_df=2`, `sublinear_tf=True`) from the cleaned `clean_text` column, producing a 17,702-feature sparse matrix fit strictly on the 16,000-row `train` split.
+TF-IDF upweights emotion-specific keywords (e.g., *melancholy*, *terrified*, *amazed*) while downweighting ubiquitous terms, and bigrams preserve negation cues like `not happy` that flip emotional polarity in linear classifiers.
+Using 5-fold Stratified CV on `train`, we tuned `LogisticRegression` over `C` in `[0.5, 1.0, 2.0, 4.0]` and `class_weight` in `[None, "balanced"]`.
+Balancing class weights directly countered the 9.37x class imbalance, lifting CV Macro Recall by +6.04 points (0.8253 to 0.8857) and CV Macro F1 by +1.99 points (0.8511 to 0.8710) while only trading -2.68 points of Macro Precision.
+The winning model (`C=4.0`, `class_weight="balanced"`) achieved **Validation Accuracy = 0.9100** (**Macro F1 = 0.8805**, Weighted F1 = 0.9107).
+On the unseen 2,000-row `test` split, it achieved **Test Accuracy = 0.8955** (**Macro F1 = 0.8606**, Weighted F1 = 0.8974), and **0.8994 Accuracy / 0.8658 Macro F1** on the 1,989 leakage-clean test rows excluding the 11 train/test overlaps.
+Learning curves show mild variance (final CV train-val gap of 0.0831 Accuracy and 0.1108 Macro F1), and error analysis confirms most mistakes occur between semantically overlapping pairs such as `joy` vs. `love` (49 errors) and `sadness` vs. `anger` (20 errors).

@@ -1,0 +1,80 @@
+{
+  "sample_file": "data\\raw\\sample_audio.wav",
+  "techniques_applied": [
+    "Stereo-to-mono conversion, resample to 16000 Hz, and silence trimming (top_db=25)",
+    "4th-order zero-phase Butterworth bandpass filter (80-7500 Hz)",
+    "Log-Mel spectrogram (64 bands) and MFCC extraction (13 coefficients)"
+  ],
+  "original": {
+    "sample_rate_hz": 22050,
+    "channels": 1,
+    "num_samples": 220500,
+    "duration_sec": 10.0,
+    "rms_energy": 0.114875,
+    "peak_amplitude": 0.778656
+  },
+  "preprocessed": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "num_samples": 151552,
+    "duration_sec": 9.472,
+    "trimmed_duration_sec": 0.528,
+    "trimmed_pct": 5.28,
+    "trim_top_db": 25,
+    "trim_sample_indices_at_target_sr": [
+      4608,
+      156160
+    ],
+    "bandpass_hz": [
+      80.0,
+      7500.0
+    ],
+    "rms_energy": 0.107196,
+    "peak_amplitude": 0.76741
+  },
+  "features": {
+    "n_fft": 512,
+    "hop_length": 160,
+    "n_mels": 64,
+    "mel_spectrogram_shape": [
+      64,
+      948
+    ],
+    "n_mfcc": 13,
+    "mfcc_shape": [
+      13,
+      948
+    ],
+    "mfcc_mean_per_coeff": [
+      -402.4749,
+      138.4213,
+      -8.8975,
+      25.8668,
+      17.811,
+      12.0031,
+      -7.035,
+      -0.0033,
+      -1.5885,
+      3.2182,
+      -3.2333,
+      -0.0296,
+      -2.2634
+    ],
+    "mfcc_std_per_coeff": [
+      106.5317,
+      81.413,
+      31.2245,
+      27.8072,
+      25.2378,
+      19.9125,
+      14.9425,
+      18.4705,
+      13.1105,
+      14.9007,
+      12.6062,
+      12.089,
+      11.8655
+    ]
+  },
+  "plot_path": "outputs\\m2_audio_before_after.png"
+}

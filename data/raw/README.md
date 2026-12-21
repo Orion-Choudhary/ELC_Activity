@@ -7,5 +7,5 @@ Module 2 requires preprocessing **all four modalities** (at least 2 techniques e
 | Modality | Expected Filename | Owner | Source / License | Notes |
 |---|---|---|---|---|
 | **Image** | `sample_image.jpg` (or `.png`) | Prerna Garg (`1024160066`) *(shared workstation with Utkarsh)* | _TODO: own photo or open-licensed URL_ | Keep small for fast CPU processing |
-| **Audio** | `sample_audio.wav` | Abhinav (`1024160080`) | _TODO: own short voice clip or open-licensed URL_ | Mono or stereo `.wav` both work |
+| **Audio** | `sample_audio.wav` *(ready locally)* | Abhinav (`1024160080`) | LibriSpeech excerpt (`libri1` / `5703-47212-0000.ogg`, *The Ashiel Mystery* read by Garth Comira) via `librosa.example('libri1')` (`https://librosa.org/data/audio/5703-47212-0000.ogg`), CC-BY-4.0 | First 10.00 s saved at 22,050 Hz, mono WAV (gitignored). |
 | **EEG/ECG** | `sample_ecg.csv` *(ready locally)* | Rohin (`TBD`) | MIT-BIH Arrhythmia Database record 208 (lead MLII, excerpt starting 19:35, 360 Hz, mV) via `scipy.datasets.electrocardiogram()` (Moody & Mark, 2001, doi:10.13026/C2F305; PhysioNet) | First 60 s saved (21,600 samples; includes normal sinus rhythm + extrasystoles after 16 s + 60 Hz mains noise). Gitignored; regenerate via `python scripts/prepare_ecg_sample.py`. |
