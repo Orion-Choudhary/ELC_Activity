@@ -2,6 +2,12 @@
 
 Project: **Real-Time Mood & Alert Pulse** (`dair-ai/emotion`)
 
+> **Detailed Role Guides & Agent Briefs (Start Here!):**
+> - **Member 2 — Abhinav (`1024160080`):** read [`docs/GUIDE_MEMBER2_ABHINAV.md`](docs/GUIDE_MEMBER2_ABHINAV.md)
+> - **Member 3 — Prerna Garg (`1024160066`):** read [`docs/GUIDE_MEMBER3_PRERNA.md`](docs/GUIDE_MEMBER3_PRERNA.md)
+>
+> **Status:** `src/m1_eda.py` (Module 1) and `src/preprocess_text.py` (Module 2 Text) are **implemented, verified, and pushed on `main`**. Both Abhinav and Prerna are completely unblocked for their Module 2 scripts, and Abhinav is unblocked to build Modules 3A & 4 immediately after running `python src/preprocess_text.py`.
+
 Every file path, column name, and artifact below matches `src/config.py` so Utkarsh, Abhinav, and Prerna can work in parallel with zero merge or integration surprises.
 
 ## 1. Environment Setup (All 3 Members)

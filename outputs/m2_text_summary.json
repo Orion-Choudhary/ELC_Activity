@@ -1,0 +1,47 @@
+{
+  "dataset": "dair-ai/emotion",
+  "config": "split",
+  "splits": {
+    "train": {
+      "csv": "data\\processed\\train.csv",
+      "rows": 16000,
+      "empty_clean_rows": 0
+    },
+    "validation": {
+      "csv": "data\\processed\\val.csv",
+      "rows": 2000,
+      "empty_clean_rows": 0
+    },
+    "test": {
+      "csv": "data\\processed\\test.csv",
+      "rows": 2000,
+      "empty_clean_rows": 0
+    }
+  },
+  "train_preprocessing_stats": {
+    "raw_mean_tokens": 19.166,
+    "clean_mean_tokens": 9.391,
+    "token_reduction_pct": 51.0,
+    "raw_unique_tokens": 15212,
+    "clean_unique_tokens": 15025,
+    "empty_after_clean_train": 0
+  },
+  "before_after_examples": [
+    {
+      "raw": "i didnt feel humiliated",
+      "clean": "not feel humiliated"
+    },
+    {
+      "raw": "i feel so dazed a href http twitter",
+      "clean": "feel dazed twitter"
+    },
+    {
+      "raw": "I can't believe this worked!! Check https://example.com #excited",
+      "clean": "not believe worked check"
+    },
+    {
+      "raw": "i am not happy about what happened yesterday",
+      "clean": "not happy happened yesterday"
+    }
+  ]
+}

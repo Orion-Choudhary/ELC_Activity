@@ -1,0 +1,476 @@
+{
+  "dataset_name": "dair-ai/emotion",
+  "dataset_config": "split",
+  "source_url": "https://huggingface.co/datasets/dair-ai/emotion",
+  "modality": "Textual Data",
+  "problem_domain": "Social media emotion recognition / real-time mood & alert monitoring",
+  "total_rows_all_splits": 20000,
+  "splits": {
+    "train": {
+      "rows": 16000,
+      "null_texts": 0,
+      "empty_texts": 0,
+      "duplicate_texts": 31,
+      "conflicting_label_texts": 30,
+      "entropy_bits": 2.2723,
+      "normalized_entropy": 0.8791,
+      "imbalance_ratio_max_min": 9.37,
+      "class_counts": {
+        "sadness": {
+          "count": 4666,
+          "pct": 29.16
+        },
+        "joy": {
+          "count": 5362,
+          "pct": 33.51
+        },
+        "love": {
+          "count": 1304,
+          "pct": 8.15
+        },
+        "anger": {
+          "count": 2159,
+          "pct": 13.49
+        },
+        "fear": {
+          "count": 1937,
+          "pct": 12.11
+        },
+        "surprise": {
+          "count": 572,
+          "pct": 3.57
+        }
+      }
+    },
+    "validation": {
+      "rows": 2000,
+      "null_texts": 0,
+      "empty_texts": 0,
+      "duplicate_texts": 2,
+      "conflicting_label_texts": 2,
+      "entropy_bits": 2.2772,
+      "normalized_entropy": 0.8809,
+      "imbalance_ratio_max_min": 8.69,
+      "class_counts": {
+        "sadness": {
+          "count": 550,
+          "pct": 27.5
+        },
+        "joy": {
+          "count": 704,
+          "pct": 35.2
+        },
+        "love": {
+          "count": 178,
+          "pct": 8.9
+        },
+        "anger": {
+          "count": 275,
+          "pct": 13.75
+        },
+        "fear": {
+          "count": 212,
+          "pct": 10.6
+        },
+        "surprise": {
+          "count": 81,
+          "pct": 4.05
+        }
+      }
+    },
+    "test": {
+      "rows": 2000,
+      "null_texts": 0,
+      "empty_texts": 0,
+      "duplicate_texts": 0,
+      "conflicting_label_texts": 0,
+      "entropy_bits": 2.2481,
+      "normalized_entropy": 0.8697,
+      "imbalance_ratio_max_min": 10.53,
+      "class_counts": {
+        "sadness": {
+          "count": 581,
+          "pct": 29.05
+        },
+        "joy": {
+          "count": 695,
+          "pct": 34.75
+        },
+        "love": {
+          "count": 159,
+          "pct": 7.95
+        },
+        "anger": {
+          "count": 275,
+          "pct": 13.75
+        },
+        "fear": {
+          "count": 224,
+          "pct": 11.2
+        },
+        "surprise": {
+          "count": 66,
+          "pct": 3.3
+        }
+      }
+    }
+  },
+  "cross_split_overlap_audit": {
+    "train_intersect_val": 5,
+    "train_intersect_test": 11,
+    "val_intersect_test": 3
+  },
+  "train_surface_audit": {
+    "rows_with_uppercase": 0,
+    "rows_with_digits": 0,
+    "rows_with_punctuation": 0,
+    "rows_with_html_url_artifacts": 201
+  },
+  "train_token_stats": {
+    "total_tokens": 306661,
+    "unique_tokens": 15212,
+    "stopword_tokens": 157012,
+    "stopword_share_pct": 51.2,
+    "top_15_stopwords": [
+      [
+        "i",
+        25859
+      ],
+      [
+        "and",
+        9589
+      ],
+      [
+        "to",
+        8972
+      ],
+      [
+        "the",
+        8370
+      ],
+      [
+        "a",
+        6200
+      ],
+      [
+        "that",
+        5112
+      ],
+      [
+        "of",
+        4990
+      ],
+      [
+        "my",
+        4283
+      ],
+      [
+        "in",
+        3433
+      ],
+      [
+        "it",
+        3127
+      ],
+      [
+        "so",
+        2527
+      ],
+      [
+        "for",
+        2431
+      ],
+      [
+        "me",
+        2309
+      ],
+      [
+        "but",
+        2255
+      ],
+      [
+        "was",
+        2227
+      ]
+    ],
+    "top_15_non_stopwords": [
+      [
+        "feel",
+        11183
+      ],
+      [
+        "feeling",
+        5112
+      ],
+      [
+        "like",
+        2908
+      ],
+      [
+        "im",
+        2430
+      ],
+      [
+        "really",
+        942
+      ],
+      [
+        "know",
+        853
+      ],
+      [
+        "time",
+        794
+      ],
+      [
+        "get",
+        740
+      ],
+      [
+        "little",
+        736
+      ],
+      [
+        "people",
+        654
+      ],
+      [
+        "would",
+        646
+      ],
+      [
+        "want",
+        644
+      ],
+      [
+        "think",
+        596
+      ],
+      [
+        "one",
+        596
+      ],
+      [
+        "still",
+        595
+      ]
+    ]
+  },
+  "train_top_10_stopwords_by_chi2": [
+    {
+      "token": "more",
+      "doc_freq": 1013,
+      "chi2": 114.261659,
+      "p_value": 0.0,
+      "mi_bits": 0.00534
+    },
+    {
+      "token": "by",
+      "doc_freq": 838,
+      "chi2": 111.745365,
+      "p_value": 0.0,
+      "mi_bits": 0.005046
+    },
+    {
+      "token": "about",
+      "doc_freq": 1656,
+      "chi2": 84.446148,
+      "p_value": 0.0,
+      "mi_bits": 0.003932
+    },
+    {
+      "token": "be",
+      "doc_freq": 1641,
+      "chi2": 70.410581,
+      "p_value": 0.0,
+      "mi_bits": 0.003549
+    },
+    {
+      "token": "for",
+      "doc_freq": 2181,
+      "chi2": 68.29936,
+      "p_value": 0.0,
+      "mi_bits": 0.003524
+    },
+    {
+      "token": "you",
+      "doc_freq": 1012,
+      "chi2": 60.497474,
+      "p_value": 0.0,
+      "mi_bits": 0.002612
+    },
+    {
+      "token": "your",
+      "doc_freq": 303,
+      "chi2": 59.181474,
+      "p_value": 0.0,
+      "mi_bits": 0.002303
+    },
+    {
+      "token": "with",
+      "doc_freq": 1837,
+      "chi2": 49.392217,
+      "p_value": 0.0,
+      "mi_bits": 0.002505
+    },
+    {
+      "token": "is",
+      "doc_freq": 1920,
+      "chi2": 47.948881,
+      "p_value": 0.0,
+      "mi_bits": 0.002428
+    },
+    {
+      "token": "that",
+      "doc_freq": 4091,
+      "chi2": 46.629922,
+      "p_value": 0.0,
+      "mi_bits": 0.002838
+    }
+  ],
+  "train_top_15_tokens_by_mi": [
+    {
+      "token": "amazed",
+      "doc_freq": 70,
+      "chi2": 1671.054124,
+      "mi_bits": 0.018945
+    },
+    {
+      "token": "impressed",
+      "doc_freq": 63,
+      "chi2": 1589.374399,
+      "mi_bits": 0.018062
+    },
+    {
+      "token": "weird",
+      "doc_freq": 130,
+      "chi2": 761.427105,
+      "mi_bits": 0.017189
+    },
+    {
+      "token": "strange",
+      "doc_freq": 141,
+      "chi2": 620.02298,
+      "mi_bits": 0.016804
+    },
+    {
+      "token": "overwhelmed",
+      "doc_freq": 138,
+      "chi2": 737.899147,
+      "mi_bits": 0.01627
+    },
+    {
+      "token": "curious",
+      "doc_freq": 57,
+      "chi2": 1322.012479,
+      "mi_bits": 0.015037
+    },
+    {
+      "token": "surprised",
+      "doc_freq": 65,
+      "chi2": 1238.414316,
+      "mi_bits": 0.014285
+    },
+    {
+      "token": "terrified",
+      "doc_freq": 75,
+      "chi2": 480.599115,
+      "mi_bits": 0.012416
+    },
+    {
+      "token": "sympathetic",
+      "doc_freq": 54,
+      "chi2": 608.576687,
+      "mi_bits": 0.012302
+    },
+    {
+      "token": "shocked",
+      "doc_freq": 51,
+      "chi2": 1060.819398,
+      "mi_bits": 0.012234
+    },
+    {
+      "token": "shaken",
+      "doc_freq": 65,
+      "chi2": 455.949778,
+      "mi_bits": 0.012104
+    },
+    {
+      "token": "irritable",
+      "doc_freq": 75,
+      "chi2": 411.928171,
+      "mi_bits": 0.012026
+    },
+    {
+      "token": "caring",
+      "doc_freq": 71,
+      "chi2": 574.922401,
+      "mi_bits": 0.011839
+    },
+    {
+      "token": "agitated",
+      "doc_freq": 105,
+      "chi2": 282.434643,
+      "mi_bits": 0.011722
+    },
+    {
+      "token": "funny",
+      "doc_freq": 67,
+      "chi2": 901.922077,
+      "mi_bits": 0.011265
+    }
+  ],
+  "length_stats_train": {
+    "word_count": {
+      "min": 2,
+      "p25": 11.0,
+      "median": 17.0,
+      "mean": 19.17,
+      "p75": 25.0,
+      "p95": 41.0,
+      "max": 66,
+      "std": 10.99,
+      "skewness": 0.957
+    },
+    "char_count": {
+      "min": 7,
+      "median": 86.0,
+      "mean": 96.85,
+      "p95": 207.04999999999927,
+      "max": 300,
+      "std": 55.9
+    }
+  },
+  "sample_sentences_per_class": {
+    "sadness": {
+      "text": "i didnt feel humiliated",
+      "word_count": 4,
+      "char_count": 23
+    },
+    "joy": {
+      "text": "i have been with petronas for years i feel that petronas has performed well and made a huge profit",
+      "word_count": 19,
+      "char_count": 98
+    },
+    "love": {
+      "text": "i am ever feeling nostalgic about the fireplace i will know that it is still on the property",
+      "word_count": 18,
+      "char_count": 92
+    },
+    "anger": {
+      "text": "im grabbing a minute to post i feel greedy wrong",
+      "word_count": 10,
+      "char_count": 48
+    },
+    "fear": {
+      "text": "i feel as confused about life as a teenager or as jaded as a year old man",
+      "word_count": 17,
+      "char_count": 73
+    },
+    "surprise": {
+      "text": "ive been taking or milligrams or times recommended amount and ive fallen asleep a lot faster but i also feel like so funny",
+      "word_count": 23,
+      "char_count": 122
+    }
+  }
+}
