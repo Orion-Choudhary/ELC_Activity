@@ -11,9 +11,10 @@ REPORT_DIR = ROOT_DIR / "report"
 
 SUBGROUP = "3P13"
 TEAM_MEMBERS = [
-    {"role": "Member 1 — Data & Report Lead", "name": "Utkarsh Choudhary", "roll_no": "1024160079", "subgroup": SUBGROUP},
-    {"role": "Member 2 — Modeling & Eval Lead", "name": "Abhinav", "roll_no": "1024160080", "subgroup": SUBGROUP},
-    {"role": "Member 3 — Deployment, Experiments & QA", "name": "Prerna Garg", "roll_no": "1024160066", "subgroup": SUBGROUP},
+    {"role": "Member 1 — Data & Core Engineering Lead", "name": "Utkarsh Choudhary", "roll_no": "1024160079", "subgroup": SUBGROUP},
+    {"role": "Member 2 — Image Preprocessing & Report Co-Lead", "name": "Prerna Garg", "roll_no": "1024160066", "subgroup": SUBGROUP},
+    {"role": "Member 3 — Modeling & Evaluation Lead", "name": "Abhinav", "roll_no": "1024160080", "subgroup": SUBGROUP},
+    {"role": "Member 4 — Deployment, Experiments & QA Lead", "name": "Rohin", "roll_no": "TBD", "subgroup": SUBGROUP},
 ]
 FACULTY_FACILITATORS = [
     "Dr. Jinee Goyal",

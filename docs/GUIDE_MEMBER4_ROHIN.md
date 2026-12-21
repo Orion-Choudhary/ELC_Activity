@@ -1,16 +1,17 @@
-# Role Guide & Agent Brief — Member 3: Prerna Garg (`1024160066`)
+# Role Guide & Agent Brief — Member 4: Rohin (`TBD`)
 ## Project: Real-Time Mood & Alert Pulse (`dair-ai/emotion`) | SubGroup `3P13`
 
-> **For Prerna & your AI agent:** Read this entire file before writing a single line of code. Follow the goals strictly in order (`Goal 0 → Goal 5`). You can complete **Goals 0, 1, and the UI skeleton of Goal 2 immediately** without waiting for Abhinav's trained model.
+> **For Rohin & your AI agent:** Read this entire file before writing a single line of code. Follow the goals strictly in order (`Goal 0 → Goal 5`). You can complete **Goals 0, 1, and the UI skeleton of Goal 2 immediately** without waiting for Abhinav's trained model.
 
 ---
 
-## 1. Full Project Context (What Is Already Built & Proven)
+## 1. Full Project Context (4-Member Roster, SubGroup `3P13`)
 
-We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` (Faculty Facilitators: Dr. Jinee Goyal, Dr. Vijay Kumari, Dr. Ashish Bajaj) as a 3-member group (`3P13`):
-- **Member 1 — Utkarsh Choudhary (`1024160079`):** Module 1 (EDA) ✅, Module 2 Text ✅, Module 2 Image, Final PDF Assembly.
-- **Member 2 — Abhinav (`1024160080`):** Module 2 (**Audio**), Module 3A (**ML Feature Extraction & Model Building**), Module 4 (**Model Evaluation & Performance Analysis**).
-- **Member 3 — Prerna Garg (`1024160066`):** Module 2 (**EEG/ECG**), Module 5 (**Streamlit Real-Time Deployment**), Module 6 (**AI Exploration Experiments**), Final PDF QA.
+We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` (Faculty Facilitators: Dr. Jinee Goyal, Dr. Vijay Kumari, Dr. Ashish Bajaj; max group size 5):
+- **Member 1 — Utkarsh Choudhary (`1024160079`):** Module 1 (EDA) ✅, Module 2 Text ✅, Report Technical Assembly *(shared workstation with Prerna)*.
+- **Member 2 — Prerna Garg (`1024160066`):** Module 2 (**Image**), Report Writing/Formatting & PDF Consolidation *(shared workstation with Utkarsh)*.
+- **Member 3 — Abhinav (`1024160080`):** Module 2 (**Audio**), Module 3A (**ML Feature Extraction & Model Building**), Module 4 (**Model Evaluation & Performance Analysis**).
+- **Member 4 — Rohin (`TBD` — please share your roll number with Utkarsh & Prerna for Page 1!):** Module 2 (**EEG/ECG**), Module 5 (**Streamlit Real-Time Deployment**), Module 6 (**AI Exploration Experiments**), Final PDF QA.
 
 ### Verified Dataset & Shared Contracts
 - **Dataset:** `dair-ai/emotion` (`"split"` config: `train = 16,000`, `val = 2,000`, `test = 2,000`; 6 classes in `src/config.py` → `LABEL_ID_TO_NAME`: `0: sadness`, `1: joy`, `2: love`, `3: anger`, `4: fear`, `5: surprise`).
@@ -27,7 +28,7 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
 
 ## 2. Hard Rules & Do-Not-Touch Boundaries (Prevent Inconsistencies)
 
-1. **DO NOT edit** `src/config.py`, `src/preprocess_text.py`, `src/m1_eda.py`, `src/m3_train.py`, or `src/m4_evaluate.py`.
+1. **DO NOT edit** `src/config.py`, `src/preprocess_text.py`, `src/m1_eda.py`, `src/m2_image.py`, `src/m2_audio.py`, `src/m3_train.py`, or `src/m4_evaluate.py`.
 2. **DO NOT copy-paste text cleaning regexes into Streamlit.** Always call `preprocess_text(raw_text)` from `src/preprocess_text.py`.
 3. **Measure real latency — never estimate:** Use `time.perf_counter()` to time `preprocess_ms` and `infer_ms` separately on every live prediction and append them to `outputs/m5_latency_log.csv`.
 4. **No scope creep:** Do not set up Kafka, Docker, cloud servers, or deep learning models. A crisp, local Streamlit real-time dashboard (`app/streamlit_app.py`) with simulated streaming + live user input + rolling-window alert satisfies PDF p. 8 completely and runs cleanly on CPU.
@@ -48,6 +49,7 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
   python scripts/prepare_ecg_sample.py
   python src/preprocess_text.py
   ```
+- [ ] Share your **full name & roll number** with Utkarsh & Prerna so they can update `src/config.py` and `report/cover_page_template.md`.
 
 ### Goal 1 — Module 2 (EEG/ECG Preprocessing) → `src/m2_ecg.py` *(Unblocked Right Now!)*
 *PDF p. 5 requires **any two** of: filtering noise (bandpass or notch filters), normalizing raw signal values, smoothing using moving averages, segmenting the signal into fixed-length windows.*
@@ -74,7 +76,7 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
 *PDF p. 9 requires all **3** experiments with clear explanations of **why** the model behaved that way:*
 - [ ] Build `src/m6_experiments.py` (calling `preprocess_text()` + `models/emotion_pipeline.joblib`) to run and log all 3 experiments cleanly to `outputs/m6_experiments.csv`:
   1. **Experiment 1 — Unexpected Inputs:** Test inputs outside `dair-ai/emotion`'s training distribution — e.g., dry neutral sentences (*"The meeting starts at 4 PM"*), sarcasm (*"Oh wonderful, another 3-hour power cut right before my deadline"*), technical error logs (*"NullPointerException at line 42"*), and mixed emotions. Analyze how it responds, whether predictions change, and **why** (no `neutral` class, lexical bag-of-words blindness to sarcasm).
-  2. **Experiment 2 — Real-World Inputs From Your Environment:** Collect **at least 2–3 original sentences written by each teammate** (Utkarsh, Abhinav, Prerna — ~6–9 total) with each author's intended emotion as ground truth. Compare accuracy on teammate sentences vs. `dair-ai/emotion` test accuracy and note generalization gaps.
+  2. **Experiment 2 — Real-World Inputs From Your Environment:** Collect **at least 2 original sentences written by each of the 4 teammates** (Utkarsh, Prerna, Abhinav, Rohin — ~8–12 total) with each author's intended emotion as ground truth. Compare accuracy on teammate sentences vs. `dair-ai/emotion` test accuracy and note generalization gaps.
   3. **Experiment 3 — Modify One Condition & Observe Changes:** Take 5–6 clean base sentences and perturb **one condition at a time**:
      - Add emojis (`😭`, `🔥`, `😂`)
      - Add internet slang / Hinglish (`lowkey`, `fr`, `bruh`, `yaar`)
@@ -91,11 +93,11 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
   python src/m6_experiments.py
   streamlit run app/streamlit_app.py
   ```
-- [ ] Check `git status` (no `.venv/`, no `data/raw/*.csv`, no edits to Utkarsh's or Abhinav's files), commit, and push to `origin/main`.
+- [ ] Check `git status` (no `.venv/`, no `data/raw/*.csv`, no edits to Utkarsh's, Prerna's, or Abhinav's files), commit, and push to `origin/main`.
 
 ### Goal 5 — Final PDF Quality Audit (Before Upload)
-Once Utkarsh compiles `report/ELC_Final_Report.pdf`, verify every item before submission:
-- [ ] Page 1 has **all 3 full names, roll numbers, and SubGroup `3P13`**: Utkarsh Choudhary (`1024160079`), Abhinav (`1024160080`), Prerna Garg (`1024160066`).
+Once Utkarsh & Prerna compile `report/ELC_Final_Report.pdf`, verify every item before submission:
+- [ ] Page 1 has **all 4 full names, roll numbers, and SubGroup `3P13`**: Utkarsh Choudhary (`1024160079`), Prerna Garg (`1024160066`), Abhinav (`1024160080`), Rohin (`<confirmed roll no.>`).
 - [ ] All 6 modules are present and clearly labeled.
 - [ ] Module 2 includes **all 4 modalities** (Text, Image, Audio, EEG/ECG), **≥2 techniques each**, with before/after plots.
 - [ ] Module 3A includes the **6–8 line short note**.

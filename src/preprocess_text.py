@@ -1,8 +1,8 @@
 """Module 2 (Text): Reusable, empirically validated text preprocessing pipeline.
 
 Single source of truth imported by:
-  - Member 2 (Abhinav): src/m3_train.py & src/m4_evaluate.py
-  - Member 3 (Prerna):  app/streamlit_app.py & src/m6_experiments.py
+  - Member 3 (Abhinav): src/m3_train.py & src/m4_evaluate.py
+  - Member 4 (Rohin):   app/streamlit_app.py & src/m6_experiments.py
 
 Design decisions proven via 5-fold Stratified CV on dair-ai/emotion train split:
   1. Lowercasing + URL/mention/hashtag removal + apostrophe-unified contraction

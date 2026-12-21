@@ -1,4 +1,4 @@
-"""One-command Phase 0 setup checker for all three teammates."""
+"""One-command Phase 0 setup checker for all four teammates."""
 
 from importlib import import_module
 from pathlib import Path
@@ -68,9 +68,9 @@ def main() -> int:
     image_ok = any((DATA_RAW_DIR / name).exists() for name in ("sample_image.jpg", "sample_image.jpeg", "sample_image.png"))
     audio_ok = (DATA_RAW_DIR / "sample_audio.wav").exists()
     ecg_ok = (DATA_RAW_DIR / "sample_ecg.csv").exists()
-    print(f"  [{'OK' if image_ok else 'PENDING'}] sample_image.(jpg/jpeg/png) — Utkarsh")
+    print(f"  [{'OK' if image_ok else 'PENDING'}] sample_image.(jpg/jpeg/png) — Prerna (shared workstation with Utkarsh)")
     print(f"  [{'OK' if audio_ok else 'PENDING'}] sample_audio.wav — Abhinav")
-    print(f"  [{'OK' if ecg_ok else 'PENDING'}] sample_ecg.csv — Prerna")
+    print(f"  [{'OK' if ecg_ok else 'PENDING'}] sample_ecg.csv — Rohin")
 
     if missing_dirs or missing_pkgs:
         print("\nSetup incomplete. Fix missing items above (e.g., pip install -r requirements.txt).")

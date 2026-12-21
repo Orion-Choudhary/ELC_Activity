@@ -1,16 +1,17 @@
-# Role Guide & Agent Brief — Member 2: Abhinav (`1024160080`)
+# Role Guide & Agent Brief — Member 3: Abhinav (`1024160080`)
 ## Project: Real-Time Mood & Alert Pulse (`dair-ai/emotion`) | SubGroup `3P13`
 
 > **For Abhinav & your AI agent:** Read this entire file before writing a single line of code. Follow the goals strictly in order (`Goal 0 → Goal 4`). Do **not** invent numbers, do **not** change shared contracts, and do **not** spiral into deep learning/BERT or extra datasets.
 
 ---
 
-## 1. Full Project Context (What Is Already Built & Proven)
+## 1. Full Project Context (4-Member Roster, SubGroup `3P13`)
 
-We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` (Faculty Facilitators: Dr. Jinee Goyal, Dr. Vijay Kumari, Dr. Ashish Bajaj) as a 3-member group (`3P13`):
-- **Member 1 — Utkarsh Choudhary (`1024160079`):** Module 1 (EDA) ✅, Module 2 Text ✅, Module 2 Image, Final PDF Assembly.
-- **Member 2 — Abhinav (`1024160080`):** Module 2 (**Audio**), Module 3A (**ML Feature Extraction & Model Building**), Module 4 (**Model Evaluation & Performance Analysis**).
-- **Member 3 — Prerna Garg (`1024160066`):** Module 2 (**EEG/ECG**), Module 5 (**Streamlit Real-Time Deployment**), Module 6 (**AI Exploration Experiments**), Final PDF QA.
+We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` (Faculty Facilitators: Dr. Jinee Goyal, Dr. Vijay Kumari, Dr. Ashish Bajaj; max group size 5):
+- **Member 1 — Utkarsh Choudhary (`1024160079`):** Module 1 (EDA) ✅, Module 2 Text ✅, Report Technical Assembly *(shared workstation with Prerna)*.
+- **Member 2 — Prerna Garg (`1024160066`):** Module 2 (**Image**), Report Writing/Formatting & PDF Consolidation *(shared workstation with Utkarsh)*.
+- **Member 3 — Abhinav (`1024160080`):** Module 2 (**Audio**), Module 3A (**ML Feature Extraction & Model Building**), Module 4 (**Model Evaluation & Performance Analysis**).
+- **Member 4 — Rohin (`TBD`):** Module 2 (**EEG/ECG**), Module 5 (**Streamlit Real-Time Deployment**), Module 6 (**AI Exploration Experiments**), Final PDF QA.
 
 ### Verified Dataset Facts (`dair-ai/emotion`, `"split"` config)
 - **Splits:** `train = 16,000` | `validation = 2,000` | `test = 2,000` (Total = `20,000` rows; `0` nulls; `0` empty rows after cleaning).
@@ -25,12 +26,12 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
 
 ## 2. Hard Rules & Do-Not-Touch Boundaries (Prevent Inconsistencies)
 
-1. **DO NOT edit** `src/config.py`, `src/preprocess_text.py`, `src/m1_eda.py`, or any `outputs/m1_*` / `outputs/m2_text_*` files.
+1. **DO NOT edit** `src/config.py`, `src/preprocess_text.py`, `src/m1_eda.py`, `src/m2_image.py`, or any `outputs/m1_*` / `outputs/m2_text_*` / `outputs/m2_image_*` files.
 2. **DO NOT rewrite text preprocessing.** Use the `clean_text` column produced by `python src/preprocess_text.py` (or call `from src.preprocess_text import preprocess_text`).
 3. **Zero Data Leakage:** Fit `TfidfVectorizer` and your classifier **only** on `data/processed/train.csv`. Never `.fit()` on `val.csv` or `test.csv`. Select hyperparameters using `train` CV or `val.csv`, and touch `test.csv` **once** for final unseen evaluation.
-4. **Frozen Model Contract (Prerna depends on this!):**
+4. **Frozen Model Contract (Rohin depends on this!):**
    - Save your final `scikit-learn` `Pipeline` to `PIPELINE_PATH` (`models/emotion_pipeline.joblib`, imported from `src/config.py`).
-   - Pipeline steps **must** be named `("tfidf", TfidfVectorizer(...))` and `("clf", LogisticRegression(...))` (so Prerna can inspect `pipe.named_steps["tfidf"]` and `pipe.named_steps["clf"].coef_` to show **top contributing words** live in Streamlit!).
+   - Pipeline steps **must** be named `("tfidf", TfidfVectorizer(...))` and `("clf", LogisticRegression(...))` (so Rohin can inspect `pipe.named_steps["tfidf"]` and `pipe.named_steps["clf"].coef_` to show **top contributing words** live in Streamlit!).
    - Input to `pipe.predict(X)` and `pipe.predict_proba(X)`: list/Series of `clean_text` strings (already passed through `preprocess_text()`).
    - Output: integer class IDs `0..5` matching `LABEL_ID_TO_NAME`, and 6-column probabilities from `.predict_proba()`.
 5. **No invented numbers, no scope creep:** Do not add BERT/PyTorch/transformers or extra datasets. Every number in your JSON/notes must come directly from your script outputs.
@@ -79,9 +80,9 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
   - Also report a **leakage-clean check**: metrics on `test.csv` *excluding* the 11 rows that overlap with `train.csv` (documented in Module 1) so the report proves zero inflated generalization!
 - [ ] Save normalized + raw-count **Confusion Matrix** heatmap on `test.csv` → `outputs/m4_confusion_matrix.png`.
 - [ ] Generate **Training vs. Validation Learning Curve** using `sklearn.model_selection.learning_curve` (varying training fraction across 5-fold Stratified CV on `train`, plotting both Train & Val Accuracy/Macro-F1 with `±1 std` shaded bands) → `outputs/m4_learning_curve.png`. Diagnose clearly whether the model is **overfitting, underfitting, or well-balanced** based on the actual train–val gap.
-- [ ] Export the top 20 high-confidence misclassifications from `test.csv` (`text`, `clean_text`, `true_label`, `pred_label`, `pred_confidence`) → `outputs/m4_misclassifications.csv`, and save **5 fixed parity rows** (first 5 rows of `test.csv` with predicted label + all 6 probabilities) → `outputs/m4_parity_check.json` so Prerna can verify exact parity in Streamlit.
+- [ ] Export the top 20 high-confidence misclassifications from `test.csv` (`text`, `clean_text`, `true_label`, `pred_label`, `pred_confidence`) → `outputs/m4_misclassifications.csv`, and save **5 fixed parity rows** (first 5 rows of `test.csv` with predicted label + all 6 probabilities) → `outputs/m4_parity_check.json` so **Rohin** can verify exact parity in Streamlit.
 
-### Goal 4 — Self-Check, Commit & Push (So Prerna Can Deploy!)
+### Goal 4 — Self-Check, Commit & Push (So Rohin Can Deploy!)
 - [ ] Run end-to-end verification:
   ```powershell
   python src/m2_audio.py
@@ -90,9 +91,9 @@ We are completing **Assessment Modules 1–6** from `Assessment Module ELC.pdf` 
   ```
 - [ ] Confirm all expected files exist:
   - `src/m2_audio.py`, `src/m3_train.py`, `src/m4_evaluate.py`
-  - `models/emotion_pipeline.joblib` *(note: `.gitignore` ignores `models/*` — share `emotion_pipeline.joblib` directly with Prerna OR she can run `python src/m3_train.py` to reproduce it identically with `random_state=42`)*
+  - `models/emotion_pipeline.joblib` *(note: `.gitignore` ignores `models/*` — share `emotion_pipeline.joblib` directly with Rohin OR he can run `python src/m3_train.py` to reproduce it identically with `random_state=42`)*
   - `outputs/m2_audio_before_after.png`, `outputs/m2_audio_summary.json`
   - `outputs/m3_cv_ablation.json`, `outputs/m3_top_features.csv`, `outputs/m3_short_note.md`
   - `outputs/m4_metrics.json`, `outputs/m4_confusion_matrix.png`, `outputs/m4_learning_curve.png`, `outputs/m4_misclassifications.csv`, `outputs/m4_parity_check.json`
-- [ ] Check `git status` (make sure no `.venv/`, no `data/raw/*.wav`, and no edits to Utkarsh's files), commit, and push to `origin/main` (or your feature branch if preferred).
-- [ ] Send Prerna **2–3 of your own real-world sentences** for Module 6 Experiment #2!
+- [ ] Check `git status` (no `.venv/`, no `data/raw/*.wav`, no edits to Utkarsh's or Prerna's files), commit, and push to `origin/main`.
+- [ ] Send **Rohin** **2–3 of your own real-world sentences** for Module 6 Experiment #2!
