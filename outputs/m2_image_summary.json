@@ -1,0 +1,63 @@
+{
+  "sample_file": "data\\raw\\sample_image.png",
+  "techniques_applied": [
+    "Resize to 256x256 (INTER_AREA) and pixel normalization to [0.0, 1.0]",
+    "RGB-to-grayscale luminance conversion (OpenCV COLOR_RGB2GRAY)",
+    "Noise reduction / smoothing via Gaussian ((3, 3), sigma=1.0) and Median (3x3) filters",
+    "Augmentation: horizontal flip, +15 deg rotation (reflect border), 1.20x brightness scaling"
+  ],
+  "original": {
+    "shape_hwc": [
+      768,
+      1024,
+      3
+    ],
+    "dtype": "uint8",
+    "pixel_min": 0,
+    "pixel_max": 255,
+    "pixel_mean": 110.163,
+    "pixel_std": 57.508
+  },
+  "resized_normalized": {
+    "shape_hwc": [
+      256,
+      256,
+      3
+    ],
+    "dtype": "float32",
+    "pixel_min": 0.0,
+    "pixel_max": 1.0,
+    "pixel_mean": 0.432,
+    "pixel_std": 0.2184,
+    "memory_reduction_pct": 91.67
+  },
+  "grayscale_and_filtering": {
+    "grayscale_shape_hw": [
+      256,
+      256
+    ],
+    "grayscale_laplacian_var": 3014.88,
+    "gaussian_laplacian_var": 176.75,
+    "median_laplacian_var": 593.89,
+    "gaussian_sharpness_change_pct": -94.14,
+    "median_sharpness_change_pct": -80.3
+  },
+  "controlled_salt_and_pepper_benchmark": {
+    "noise_probability": 0.04,
+    "seed": 42,
+    "noisy_psnr_db": 19.36,
+    "gaussian_3x3_psnr_db": 24.31,
+    "median_3x3_psnr_db": 25.98,
+    "median_3x3_gain_over_gaussian_3x3_db": 1.67,
+    "gaussian_5x5_psnr_db": 24.34,
+    "median_5x5_psnr_db": 24.06
+  },
+  "augmentation": {
+    "horizontal_flip": true,
+    "rotation_deg": 15.0,
+    "brightness_factor": 1.2,
+    "augmented_mean_pixel": 131.761,
+    "augmented_std_pixel": 64.378
+  },
+  "plot_path": "outputs\\m2_image_before_after.png"
+}
