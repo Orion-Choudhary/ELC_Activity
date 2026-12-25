@@ -1,0 +1,40 @@
+<style>
+.stMainBlockContainer{max-width:1180px;padding:4rem 3rem 2rem}
+.stApp{background:color-mix(in srgb,var(--st-background-color) 95%,#76a5c2)}
+.stMain [data-testid="stForm"],.stMain [data-testid="stVerticalBlockBorderWrapper"]{background:var(--st-background-color);border-radius:16px}
+.stMain h3{font-size:1.13rem;letter-spacing:-.02em;padding:0}
+.stMain button[kind="primaryFormSubmit"],.stMain button[kind="primary"]{background:#08786f;border-color:#08786f;color:white}
+.stMain button[kind="primaryFormSubmit"]:hover,.stMain button[kind="primary"]:hover{background:#075952}
+.pulse-head{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(112deg,#12283e 32%,#104f58);border-radius:18px;padding:22px 30px;color:white}
+.pulse-head small,.pulse-message small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin-bottom:6px}
+.pulse-head small{color:#78e7cf}
+.pulse-head strong{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em;line-height:1.15}
+.pulse-head:after{content:"";width:32%;max-width:300px;height:62px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 64'%3E%3Cpath d='M2 33H42L53 23L62 41L74 33H100L115 6L132 59L149 20L159 33H193L203 25L212 41L222 33H278' fill='none' stroke='%2375efd1' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='278' cy='33' r='5' fill='%2375efd1'/%3E%3C/svg%3E")}
+.stMain button[kind="segmented_controlActive"]{background:#0d675f;color:white;border-color:#0d675f}
+.pulse-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pulse-stats>div,.pulse-message,.pulse-bars,.pulse-term{font-variant-numeric:tabular-nums}
+.pulse-stats>div,.pulse-message{padding:13px 18px;background:var(--st-background-color);border:1px solid #849ab443;border-radius:14px}
+.pulse-stats>div:first-child{background:#0d675f;color:white}
+.pulse-stats small,.pulse-caption{font-size:14px;opacity:.8}
+.pulse-stats strong{display:block;font-size:25px;letter-spacing:-.03em}
+.pulse-row{display:grid;grid-template-columns:80px 1fr 63px;align-items:center;gap:10px;height:37px;font-size:15px}
+.pulse-row>div{background:#879ab326;border-radius:10px}
+.pulse-row i{display:block;height:11px;border-radius:10px}
+.pulse-row b{text-align:right}
+.pulse-term{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #849ab433;padding:6px 2px;overflow-wrap:anywhere}
+.pulse-term b{font-family:monospace}
+.pulse-message{border-left:4px solid #159789;overflow-wrap:anywhere}
+.pulse-message small{opacity:.75;letter-spacing:.07em}
+@media(max-width:750px){
+.stMainBlockContainer{padding:3.8rem 1rem 2rem}
+.pulse-head{padding:18px}
+.pulse-head:after{display:none}
+.pulse-stats{grid-template-columns:repeat(2,1fr);gap:8px}
+.pulse-stats>div{padding:10px}
+.pulse-stats strong{font-size:20px}
+.pulse-row{grid-template-columns:65px 1fr 55px}
+}
+</style>
+<div class="pulse-head">
+  <div><small>3P13 &nbsp; / &nbsp; Module 05</small><strong role="heading" aria-level="1">Mood &amp; Alert Pulse</strong></div>
+</div>

@@ -1,0 +1,55 @@
+experiment,condition,text,clean_text,prediction,confidence,author,intended,matched,top_term,base_text,base_prediction,base_confidence,shift_pp,flipped
+1,Neutral,The meeting starts at 4 PM.,meeting starts pm,sadness,0.27521180300911346,,,,,,,,,
+1,Sarcasm,"Oh wonderful, another power cut just before my deadline.",oh wonderful another power cut deadline,joy,0.604061949266687,,,,,,,,,
+1,Technical,NullPointerException at line 42.,nullpointerexception line,joy,0.330641286451269,,,,,,,,,
+1,Mixed,I am excited to graduate but sad to leave my friends.,excited graduate but sad leave friends,sadness,0.4667231960636806,,,,,,,,,
+2,Team,"I woke up to my best friend at the door with breakfast, and I've been grinning all morning.",woke best friend door breakfast grinning morning,joy,0.3085576474344961,Utkarsh,joy,True,breakfast,,,,,
+2,Team,"I still type his number sometimes, then remember nobody's going to pick up.",still type number sometimes remember nobodys going pick,fear,0.32816452591561035,Utkarsh,sadness,False,going,,,,,
+2,Team,You read my diary and then joked about it in front of everyone?,read diary joked front everyone,anger,0.3342868038424081,Prerna,anger,True,everyone,,,,,
+2,Team,"Someone's been knocking softly for ten minutes, and I'm home alone.",someones knocking softly ten minutes home alone,sadness,0.3836592219281426,Prerna,fear,False,alone,,,,,
+2,Team,"Even after all these years, the way she hums while making tea makes my heart melt.",even years way hums making tea makes heart melt,sadness,0.25764343154247527,Abhinav,love,False,heart,,,,,
+2,Team,"Hold on, my quiet grandma used to race motorcycles?!",hold quiet grandma used race motorcycles,sadness,0.2825660518773133,Abhinav,surprise,False,hold,,,,,
+2,Team,"Everyone else has gone home for the holidays, and I'm eating dinner alone again.",everyone else gone home holidays eating dinner alone,sadness,0.42695744530840235,Rohin,sadness,True,alone,,,,,
+2,Team,I saved you the last piece because I know it's your favourite.,saved last piece know favourite,joy,0.3530370364454941,Rohin,love,False,piece,,,,,
+3,Base,I feel happy,feel happy,joy,0.9856067926393609,,,,,,,,,
+3,Emoji,I feel happy 😂,feel happy,joy,0.9856067926393609,,,,,I feel happy,joy,0.9856067926393609,0.0,False
+3,Slang,I feel happy yaar,feel happy yaar,joy,0.9856067926393609,,,,,I feel happy,joy,0.9856067926393609,0.0,False
+3,Caps,I FEEL HAPPY,feel happy,joy,0.9856067926393609,,,,,I feel happy,joy,0.9856067926393609,0.0,False
+3,Punctuation,I feel happy!!!,feel happy,joy,0.9856067926393609,,,,,I feel happy,joy,0.9856067926393609,0.0,False
+3,Negation,I do not feel happy,not feel happy,joy,0.958924716648788,,,,,I feel happy,joy,0.9856067926393609,-2.668207599057293,False
+3,Typo,I feel happpy,feel happpy,joy,0.8013706114759406,,,,,I feel happy,joy,0.9856067926393609,-18.423618116342034,False
+3,Base,I feel terrified,feel terrified,fear,0.9992770372042686,,,,,,,,,
+3,Emoji,I feel terrified 😂,feel terrified,fear,0.9992770372042686,,,,,I feel terrified,fear,0.9992770372042686,0.0,False
+3,Slang,I feel terrified yaar,feel terrified yaar,fear,0.9992770372042686,,,,,I feel terrified,fear,0.9992770372042686,0.0,False
+3,Caps,I FEEL TERRIFIED,feel terrified,fear,0.9992770372042686,,,,,I feel terrified,fear,0.9992770372042686,0.0,False
+3,Punctuation,I feel terrified!!!,feel terrified,fear,0.9992770372042686,,,,,I feel terrified,fear,0.9992770372042686,0.0,False
+3,Negation,I do not feel terrified,not feel terrified,fear,0.9986402733605136,,,,,I feel terrified,fear,0.9992770372042686,-0.0636763843754995,False
+3,Typo,I feel terrifed,feel terrifed,joy,0.8013706114759406,,,,,I feel terrified,fear,0.9992770372042686,-19.790642572832805,True
+3,Base,I feel furious,feel furious,anger,0.9724684403449572,,,,,,,,,
+3,Emoji,I feel furious 😂,feel furious,anger,0.9724684403449572,,,,,I feel furious,anger,0.9724684403449572,0.0,False
+3,Slang,I feel furious yaar,feel furious yaar,anger,0.9724684403449572,,,,,I feel furious,anger,0.9724684403449572,0.0,False
+3,Caps,I FEEL FURIOUS,feel furious,anger,0.9724684403449572,,,,,I feel furious,anger,0.9724684403449572,0.0,False
+3,Punctuation,I feel furious!!!,feel furious,anger,0.9724684403449572,,,,,I feel furious,anger,0.9724684403449572,0.0,False
+3,Negation,I do not feel furious,not feel furious,anger,0.9500353479294815,,,,,I feel furious,anger,0.9724684403449572,-2.243309241547564,False
+3,Typo,I feel furiuos,feel furiuos,joy,0.8013706114759406,,,,,I feel furious,anger,0.9724684403449572,-17.10978288690166,True
+3,Base,I feel sad,feel sad,sadness,0.9524037729183468,,,,,,,,,
+3,Emoji,I feel sad 😂,feel sad,sadness,0.9524037729183468,,,,,I feel sad,sadness,0.9524037729183468,0.0,False
+3,Slang,I feel sad yaar,feel sad yaar,sadness,0.9524037729183468,,,,,I feel sad,sadness,0.9524037729183468,0.0,False
+3,Caps,I FEEL SAD,feel sad,sadness,0.9524037729183468,,,,,I feel sad,sadness,0.9524037729183468,0.0,False
+3,Punctuation,I feel sad!!!,feel sad,sadness,0.9524037729183468,,,,,I feel sad,sadness,0.9524037729183468,0.0,False
+3,Negation,I do not feel sad,not feel sad,sadness,0.9357476004223387,,,,,I feel sad,sadness,0.9524037729183468,-1.6656172496008037,False
+3,Typo,I feel sadd,feel sadd,joy,0.8013706114759406,,,,,I feel sad,sadness,0.9524037729183468,-15.103316144240619,True
+3,Base,I feel surprised,feel surprised,surprise,0.9998341133634054,,,,,,,,,
+3,Emoji,I feel surprised 😂,feel surprised,surprise,0.9998341133634054,,,,,I feel surprised,surprise,0.9998341133634054,0.0,False
+3,Slang,I feel surprised yaar,feel surprised yaar,surprise,0.9998341133634054,,,,,I feel surprised,surprise,0.9998341133634054,0.0,False
+3,Caps,I FEEL SURPRISED,feel surprised,surprise,0.9998341133634054,,,,,I feel surprised,surprise,0.9998341133634054,0.0,False
+3,Punctuation,I feel surprised!!!,feel surprised,surprise,0.9998341133634054,,,,,I feel surprised,surprise,0.9998341133634054,0.0,False
+3,Negation,I do not feel surprised,not feel surprised,surprise,0.9992997414215239,,,,,I feel surprised,surprise,0.9998341133634054,-0.05343719418815507,False
+3,Typo,I feel surprisd,feel surprisd,joy,0.8013706114759406,,,,,I feel surprised,surprise,0.9998341133634054,-19.846350188746488,True
+3,Base,I feel loved,feel loved,love,0.9982005746264155,,,,,,,,,
+3,Emoji,I feel loved 😂,feel loved,love,0.9982005746264155,,,,,I feel loved,love,0.9982005746264155,0.0,False
+3,Slang,I feel loved yaar,feel loved yaar,love,0.9982005746264155,,,,,I feel loved,love,0.9982005746264155,0.0,False
+3,Caps,I FEEL LOVED,feel loved,love,0.9982005746264155,,,,,I feel loved,love,0.9982005746264155,0.0,False
+3,Punctuation,I feel loved!!!,feel loved,love,0.9982005746264155,,,,,I feel loved,love,0.9982005746264155,0.0,False
+3,Negation,I do not feel loved,not feel loved,love,0.9919005140286289,,,,,I feel loved,love,0.9982005746264155,-0.630006059778665,False
+3,Typo,I feel lovved,feel lovved,joy,0.8013706114759406,,,,,I feel loved,love,0.9982005746264155,-19.682996315047497,True
