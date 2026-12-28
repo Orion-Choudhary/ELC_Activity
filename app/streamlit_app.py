@@ -1,148 +1,267 @@
-"""Run with streamlit run app/streamlit_app.py from the project root."""
-import sys
-import time
+"""Mood & Alert Pulse — Real-Time Emotion Stream Monitor (Module 5).
+
+Run from the project root:
+    streamlit run app/streamlit_app.py
+"""
+
+from __future__ import annotations
+
 from html import escape
 from pathlib import Path
+import sys
+import time
 
 import altair as alt
 import joblib
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import DATA_PROCESSED_DIR, LABEL_ID_TO_NAME, PIPELINE_PATH
-from src.m5_live import predict, top_terms
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-st.set_page_config(page_title="Mood Pulse", page_icon="💬", layout="wide")
-COLORS = dict(joy="#008578", sadness="#3974ca", anger="#d94944",
-              love="#c03c85", fear="#7751c7", surprise="#bd7800")
-st.html((Path(__file__).with_name("pulse.html")).read_text(encoding="utf8"))
+from src.config import DATA_PROCESSED_DIR, LABEL_ID_TO_NAME, PIPELINE_PATH  # noqa: E402
+from src.m5_live import predict, top_terms  # noqa: E402
+
+st.set_page_config(page_title="Mood & Alert Pulse", layout="wide")
+
+COLORS = {
+    "joy": "#0f766e",
+    "sadness": "#3b6ea5",
+    "anger": "#c2413b",
+    "love": "#a3477c",
+    "fear": "#5b5ea6",
+    "surprise": "#b46d1f",
+}
+BLUESKY_DEMO_PATH = ROOT_DIR / "data" / "bluesky_demo_stream.csv"
+HAIRLINE_PATH = ROOT_DIR / "hairline-pulse-prism.html"
+
+st.html((Path(__file__).with_name("pulse.html")).read_text(encoding="utf-8"))
 
 
-def metrics(items):
-    cards = "".join(f"<div><small>{label}</small><strong>{value}</strong></div>"
-                    for label, value in items)
-    st.html(f'<div class="pulse-stats">{cards}</div>')
+def render_hairline_widget() -> None:
+    """Embed the validated interactive Hairline pulse-prism figure."""
+    if not HAIRLINE_PATH.exists():
+        return
+    html_src = HAIRLINE_PATH.read_text(encoding="utf-8")
+    # Hide the standalone bench footer/controls cleanly when embedded in the dashboard header
+    compact_css = (
+        "<style>"
+        "html,body{margin:0;padding:0;background:#f7f8fa!important;overflow:hidden;}"
+        ".bench-wrap,.foot,.bar,.controls,footer,header,h1,p{display:none!important;}"
+        "main{padding:0!important;margin:0!important;min-height:0!important;}"
+        "svg{width:100%!important;height:172px!important;max-width:260px!important;display:block;margin:0 auto;}"
+        "</style>"
+    )
+    injected = html_src.replace("</head>", compact_css + "</head>", 1)
+    components.html(injected, height=176, scrolling=False)
 
 
-def distribution(scores):
-    bars = []
+def render_metrics(items: list[tuple[str, str]]) -> None:
+    cards = []
+    for idx, (label, value) in enumerate(items):
+        cls = "mp-metric is-primary" if idx == 0 else "mp-metric"
+        cards.append(f'<div class="{cls}"><small>{escape(label)}</small><strong>{escape(value)}</strong></div>')
+    st.html(f'<div class="mp-metrics">{"".join(cards)}</div>')
+
+
+def render_probabilities(scores: dict[str, float]) -> None:
+    rows = []
     for label, score in sorted(scores.items(), key=lambda pair: -pair[1]):
-        bars.append(f'<div class="pulse-row"><span>{label.title()}</span>'
-                    f'<div><i style="width:{score:.3%};background:{COLORS[label]}"></i></div>'
-                    f'<b>{score:.1%}</b></div>')
-    st.html('<div class="pulse-bars">' + "".join(bars) + '</div>')
+        rows.append(
+            f'<div class="mp-row">'
+            f'<span>{escape(label.title())}</span>'
+            f'<div class="mp-track"><i class="mp-fill" style="width:{score:.2%};background:{COLORS[label]}"></i></div>'
+            f'<b>{score:.1%}</b>'
+            f'</div>'
+        )
+    st.html(f'<div class="mp-bars">{"".join(rows)}</div>')
 
 
-def plot_history(history):
+def render_history_chart(history: list[dict[str, int]]) -> None:
     frame = pd.DataFrame(history).rename(columns=str.title)
-    frame["Message"] = range(1, len(frame)+1)
-    long = frame.melt("Message", var_name="Emotion", value_name="Count")
-    chart = alt.Chart(long).mark_line(strokeWidth=2.5, point=len(frame) < 3).encode(
-        x=alt.X("Message:Q", scale=alt.Scale(domain=[1, max(2, len(frame))], nice=False),
-                axis=alt.Axis(tickMinStep=1, tickCount=8, grid=False)),
-        y=alt.Y("Count:Q", title="Rolling count", axis=alt.Axis(tickMinStep=1)),
-        color=alt.Color("Emotion:N", scale=alt.Scale(
-            domain=[k.title() for k in COLORS], range=list(COLORS.values())),
-            legend=alt.Legend(orient="bottom", title=None, columns=3)),
-        tooltip=["Message:Q", "Emotion:N", "Count:Q"]
-    ).properties(height=330)
+    frame["Event"] = range(1, len(frame) + 1)
+    long_df = frame.melt("Event", var_name="Emotion", value_name="Count")
+    chart = (
+        alt.Chart(long_df)
+        .mark_line(strokeWidth=2.2, point=len(frame) < 3)
+        .encode(
+            x=alt.X(
+                "Event:Q",
+                scale=alt.Scale(domain=[1, max(2, len(frame))], nice=False),
+                axis=alt.Axis(tickMinStep=1, tickCount=8, grid=False),
+            ),
+            y=alt.Y("Count:Q", title="Rolling window count", axis=alt.Axis(tickMinStep=1)),
+            color=alt.Color(
+                "Emotion:N",
+                scale=alt.Scale(domain=[k.title() for k in COLORS], range=list(COLORS.values())),
+                legend=alt.Legend(orient="bottom", title=None, columns=6),
+            ),
+            tooltip=["Event:Q", "Emotion:N", "Count:Q"],
+        )
+        .properties(height=300)
+        .configure_view(strokeWidth=0)
+        .configure_axis(labelColor="#52606d", titleColor="#52606d", gridColor="#edf1f5")
+    )
     st.altair_chart(chart, width="stretch")
 
 
 @st.cache_resource
-def load_model(modified):
+def load_model(modified_ns: int):
     return joblib.load(PIPELINE_PATH)
 
 
-if not PIPELINE_PATH.exists():
-    st.error("Model missing. Run python src/m3_train.py and refresh.")
-    st.stop()
-pipe = load_model(PIPELINE_PATH.stat().st_mtime_ns)
-mode = st.segmented_control("Input", ["Single message", "Test stream"],
-                            default="Single message", required=True,
-                            width="stretch", label_visibility="collapsed")
-if mode == "Single message":
-    with st.form("single"):
-        st.markdown("**How does this message sound?**")
-        entry, action = st.columns([5, 1], vertical_alignment="bottom")
-        text = entry.text_input("Message", placeholder="Type a message or choose an example below…",
-                                key="message", label_visibility="collapsed")
-        submit = action.form_submit_button("Analyze", type="primary", width="stretch")
-    if not submit:
-        st.caption("Try an example")
-        examples = ["I feel so happy and excited about my new job",
-                    "The meeting starts at 4 PM", "I’m nervous about tomorrow’s exam"]
-        for col, example in zip(st.columns(3), examples):
-            col.button(example, on_click=st.session_state.update,
-                       args=({"message": example},), width="stretch")
-        st.caption("The model scores six emotions. It has no neutral option, so factual messages can get uncertain predictions.")
-    if submit and text.strip():
-        r = predict(pipe, text, "single")
-        metrics([("Predicted emotion", r["predicted_label"].title()),
-                 ("Confidence", f"{r['confidence']:.1%}"),
-                 ("Preprocessing", f"{r['preprocess_ms']:.2f} ms"),
-                 ("Inference", f"{r['infer_ms']:.2f} ms")])
-        terms = top_terms(pipe, r)
-        if r["confidence"] < .5 or not terms:
-            st.warning("Uncertain result. The model has no neutral class and must choose an emotion.")
-        left, right = st.columns([1.25, 1])
-        with left.container(border=True):
-            st.subheader("Emotion probabilities")
-            distribution(r["scores"])
-        with right.container(border=True):
-            st.subheader("Top word contributions")
-            st.caption("Positive weights support the predicted emotion.")
-            if terms:
-                st.html("".join(f'<div class="pulse-term">{escape(term)}<b>{weight:+.4f}</b></div>'
-                                for term, weight in terms))
-            else:
-                st.info("No recognized terms in the message.")
-        st.html(f'<div class="pulse-caption">Cleaned input &nbsp; · &nbsp; {escape(r["clean"]) or "No words remaining"}</div>')
-    elif submit:
-        st.warning("Enter a message first.")
-else:
-    path = DATA_PROCESSED_DIR / "test.csv"
-    if not path.exists():
-        st.error("Run python src/preprocess_text.py to generate the test split.")
-        st.stop()
-    data = pd.read_csv(path)
+def render_stream_mode(data: pd.DataFrame, source_tag: str, text_col: str, ts_col: str | None = None) -> None:
     with st.container(border=True):
-        a, b, c, d, e = st.columns([1, 1.2, 1, 1.4, 1], vertical_alignment="center")
-        size = c.selectbox("Window size", [10, 20])
-        count = a.number_input("Messages", size, len(data), 30)
-        pace = b.slider("Pause (seconds)", .1, 1., .1, .1)
-        threshold = d.slider("Anger + fear limit (%)", 0, 100, 20)
-        replay = e.button("Start replay", type="primary", width="stretch")
-    if not replay:
-        st.info(f"Replay {count} messages from the test dataset. After {size} messages, an alert appears when anger and fear together exceed {threshold}% of the latest {size} predictions.")
-    if replay:
-        panel = st.empty()
-        history = []
-        labels = []
-        start = time.perf_counter()
-        for n, text in enumerate(data.text.iloc[:count], 1):
-            r = predict(pipe, text, "stream")
-            labels.append(r["predicted_label"])
-            window = labels[-size:]
-            counts = {k: window.count(k) for k in LABEL_ID_TO_NAME.values()}
-            history.append(counts)
-            share = (counts["anger"] + counts["fear"]) / len(window)
-            with panel.container():
-                metrics([("Messages", f"{n} / {count}"),
-                         ("Latest prediction", labels[-1].title()),
-                         ("Processing", f"{r['total_ms']:.2f} ms"),
-                         ("Replay speed", f"{(n-1)/(time.perf_counter()-start):.1f} / s" if n > 1 else "—")])
-                st.html(f'<div class="pulse-message"><small>Test dataset · Message #{n} · '
-                        f'{r["confidence"]:.1%} confidence</small>“{escape(text)}”</div>')
-                if len(window) < size:
-                    st.info("Filling the first window…")
-                elif share * 100 > threshold:
-                    st.error(f"Spike alert • Anger and fear account for {share:.0%} of the last {size} messages.")
-                else:
-                    st.success(f"Within threshold • Anger and fear account for {share:.0%}.")
-                with st.container(border=True):
-                    st.subheader("Emotion trends")
-                    plot_history(history)
-            if n < count:
-                time.sleep(pace)
+        c1, c2, c3, c4, c5 = st.columns([1, 1.2, 1, 1.4, 1], vertical_alignment="center")
+        window_size = c3.selectbox("Window", [10, 20], key=f"win_{source_tag}")
+        default_count = min(30, len(data))
+        count = c1.number_input("Events", min_value=min(window_size, len(data)), max_value=len(data), value=default_count, key=f"cnt_{source_tag}")
+        pace = c2.slider("Interval (s)", 0.1, 1.0, 0.1, 0.1, key=f"pace_{source_tag}")
+        threshold = c4.slider("Alert limit (%)", 0, 100, 20, key=f"thr_{source_tag}")
+        start_clicked = c5.button("Start", type="primary", width="stretch", key=f"go_{source_tag}")
+
+    if not start_clicked:
+        return
+
+    panel = st.empty()
+    history: list[dict[str, int]] = []
+    labels: list[str] = []
+    t_start = time.perf_counter()
+
+    for idx, row in enumerate(data.iloc[: int(count)].itertuples(index=False), start=1):
+        text = str(getattr(row, text_col))
+        r = predict(pipe, text, source_tag)
+        labels.append(r["predicted_label"])
+        window = labels[-window_size:]
+        counts = {k: window.count(k) for k in LABEL_ID_TO_NAME.values()}
+        history.append(counts)
+        share = (counts["anger"] + counts["fear"]) / len(window)
+        elapsed = time.perf_counter() - t_start
+        rate = f"{(idx - 1) / elapsed:.1f} / s" if idx > 1 and elapsed > 0 else "0.0 / s"
+        ts_meta = f" · {getattr(row, ts_col)}" if ts_col and hasattr(row, ts_col) else ""
+
+        with panel.container():
+            render_metrics([
+                ("Latest", labels[-1].title()),
+                ("Events", f"{idx} / {int(count)}"),
+                ("Latency", f"{r['total_ms']:.2f} ms"),
+                ("Throughput", rate),
+            ])
+            st.html(
+                f'<div class="mp-feed-card">'
+                f'<div class="mp-feed-meta"><span>#{idx}{escape(ts_meta)}</span>'
+                f'<span>{r["confidence"]:.1%} confidence</span></div>'
+                f'{escape(text)}</div>'
+            )
+            if len(window) >= window_size and share * 100 > threshold:
+                st.error(f"Spike alert: anger + fear reached {share:.0%} over the last {window_size} events.")
+            elif len(window) >= window_size:
+                st.success(f"Normal range: anger + fear at {share:.0%} over the last {window_size} events.")
+            with st.container(border=True):
+                st.subheader("Rolling emotion trend")
+                render_history_chart(history)
+
+        if idx < int(count):
+            time.sleep(pace)
+
+
+# --- Header ---
+h_left, h_right = st.columns([2.2, 1], vertical_alignment="center")
+with h_left:
+    st.html(
+        '<div class="mp-title">'
+        '<h1>Mood &amp; Alert Pulse</h1>'
+        '<p>Real-time six-class emotion scoring, rolling window trends, and anger/fear spike alerts.</p>'
+        '</div>'
+    )
+with h_right:
+    render_hairline_widget()
+
+st.html('<hr class="mp-divider">')
+
+if not PIPELINE_PATH.exists():
+    st.error("Trained pipeline not found. Run `python src/m3_train.py` and refresh.")
+    st.stop()
+
+pipe = load_model(PIPELINE_PATH.stat().st_mtime_ns)
+
+mode = st.segmented_control(
+    "Mode",
+    ["Single", "Test Stream", "Live Social Feed"],
+    default="Single",
+    required=True,
+    width="stretch",
+    label_visibility="collapsed",
+)
+
+if mode == "Single":
+    with st.form("single_form"):
+        entry, action = st.columns([5.2, 1], vertical_alignment="bottom")
+        text = entry.text_input(
+            "Message",
+            placeholder="Enter a message to score",
+            key="message_input",
+            label_visibility="collapsed",
+        )
+        submitted = action.form_submit_button("Analyze", type="primary", width="stretch")
+
+    presets = [
+        "I feel so happy and excited about my new job",
+        "The meeting starts at 4 PM",
+        "I am nervous about tomorrow's exam",
+    ]
+    p_cols = st.columns(3)
+    for col, sample in zip(p_cols, presets):
+        col.button(
+            sample,
+            on_click=st.session_state.update,
+            args=({"message_input": sample},),
+            width="stretch",
+        )
+
+    if submitted and text.strip():
+        r = predict(pipe, text, "single")
+        render_metrics([
+            ("Emotion", r["predicted_label"].title()),
+            ("Confidence", f"{r['confidence']:.1%}"),
+            ("Preprocess", f"{r['preprocess_ms']:.2f} ms"),
+            ("Inference", f"{r['infer_ms']:.2f} ms"),
+        ])
+        terms = top_terms(pipe, r)
+        if r["confidence"] < 0.50 or not terms:
+            st.warning(f"Low confidence ({r['confidence']:.1%}). No neutral class exists in the training taxonomy.")
+
+        col_l, col_r = st.columns([1.25, 1])
+        with col_l.container(border=True):
+            st.subheader("Class probabilities")
+            render_probabilities(r["scores"])
+        with col_r.container(border=True):
+            st.subheader("Top feature weights")
+            if terms:
+                st.html(
+                    "".join(
+                        f'<div class="mp-term"><span>{escape(term)}</span><b>{weight:+.4f}</b></div>'
+                        for term, weight in terms
+                    )
+                )
+            else:
+                st.info("No vocabulary terms matched.")
+        st.html(f'<div class="mp-note">Normalized tokens: {escape(r["clean"]) or "(empty)"}</div>')
+    elif submitted:
+        st.warning("Enter a message to analyze.")
+
+elif mode == "Test Stream":
+    test_path = DATA_PROCESSED_DIR / "test.csv"
+    if not test_path.exists():
+        st.error("Missing processed test split. Run `python src/preprocess_text.py`.")
+        st.stop()
+    render_stream_mode(pd.read_csv(test_path), source_tag="stream", text_col="text")
+
+else:
+    if not BLUESKY_DEMO_PATH.exists():
+        st.error("Missing Bluesky stream sample. Run `python scripts/capture_bluesky_sample.py`.")
+        st.stop()
+    bsky_df = pd.read_csv(BLUESKY_DEMO_PATH)
+    render_stream_mode(bsky_df, source_tag="bluesky_stream", text_col="text", ts_col="captured_at_utc")

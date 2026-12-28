@@ -1,22 +1,19 @@
-"""Module 3A: TF-IDF feature extraction and Logistic Regression training pipeline.
+"""Module 3A: TF-IDF feature extraction and linear classifier ablation pipeline.
 
 Strictly obeys zero data leakage:
   - Performs 5-fold Stratified CV ablation ONLY on data/processed/train.csv.
-  - Compares C in [0.5, 1.0, 2.0, 4.0] and class_weight in [None, "balanced"].
+  - Compares LogisticRegression (baseline family) and CalibratedClassifierCV(LinearSVC)
+    over regularization C and class_weight in [None, "balanced"].
   - Selects the winning configuration by mean CV Macro F1 (tie-break: Accuracy),
-    documents the Accuracy vs. Macro F1 trade-off, and refits on full train.csv.
+    reconciles exact deltas against the prior LogisticRegression(C=4.0, balanced)
+    baseline, and refits on full train.csv.
   - Evaluates the final fitted model on val.csv (never touches test.csv).
 
-Frozen Pipeline Contract (consumed by Rohin's app/streamlit_app.py):
+Frozen Pipeline Contract:
   - Saved to models/emotion_pipeline.joblib (PIPELINE_PATH from src/config.py).
-  - Step names: ("tfidf", TfidfVectorizer(...)) and ("clf", LogisticRegression(...)).
+  - Step names: ("tfidf", TfidfVectorizer(...)) and ("clf", <linear classifier>).
   - Input: iterable of clean_text strings from src.preprocess_text.preprocess_text().
-  - Output: integer class IDs 0..5 matching LABEL_ID_TO_NAME.
-
-Outputs:
-  - models/emotion_pipeline.joblib
-  - outputs/m3_cv_ablation.json
-  - outputs/m3_top_features.csv
+  - Output: integer class IDs 0..5 matching LABEL_ID_TO_NAME + predict_proba().
 
 Run:
     python src/m3_train.py
@@ -31,6 +28,7 @@ import sys
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -42,6 +40,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
+from sklearn.svm import LinearSVC
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -60,25 +59,52 @@ TOP_FEATURES_PATH = OUTPUTS_DIR / "m3_top_features.csv"
 
 RANDOM_STATE = 42
 N_FOLDS = 5
-C_GRID = [0.5, 1.0, 2.0, 4.0]
-CLASS_WEIGHT_GRID: list[str | None] = [None, "balanced"]
 TOP_K_FEATURES = 15
 
+CANDIDATE_GRID: list[tuple[str, float, str | None]] = [
+    ("logistic_regression", 1.0, None),
+    ("logistic_regression", 2.0, None),
+    ("logistic_regression", 4.0, None),
+    ("logistic_regression", 1.0, "balanced"),
+    ("logistic_regression", 2.0, "balanced"),
+    ("logistic_regression", 4.0, "balanced"),
+    ("calibrated_linear_svc", 0.25, "balanced"),
+    ("calibrated_linear_svc", 0.35, "balanced"),
+    ("calibrated_linear_svc", 0.50, "balanced"),
+    ("calibrated_linear_svc", 0.50, None),
+]
 
-def build_pipeline(c_val: float, class_weight: str | None) -> Pipeline:
-    """Create the frozen TF-IDF + Logistic Regression pipeline."""
-    return Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)),
-        (
-            "clf",
-            LogisticRegression(
-                C=c_val,
-                class_weight=class_weight,
-                max_iter=2000,
-                random_state=RANDOM_STATE,
-            ),
-        ),
-    ])
+
+def build_pipeline(model_family: str, c_val: float, class_weight: str | None) -> Pipeline:
+    """Create the TF-IDF + linear classifier pipeline."""
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+    if model_family == "logistic_regression":
+        clf = LogisticRegression(
+            C=c_val,
+            class_weight=class_weight,
+            max_iter=2000,
+            random_state=RANDOM_STATE,
+        )
+    elif model_family == "calibrated_linear_svc":
+        base = LinearSVC(
+            C=c_val,
+            class_weight=class_weight,
+            random_state=RANDOM_STATE,
+        )
+        clf = CalibratedClassifierCV(base, cv=3)
+    else:
+        raise ValueError(f"Unknown model family: {model_family}")
+    return Pipeline([("tfidf", vec), ("clf", clf)])
+
+
+def extract_coef_matrix(clf: object) -> np.ndarray:
+    """Return a (n_classes, n_features) linear weight matrix from LR or Calibrated LinearSVC."""
+    if hasattr(clf, "coef_"):
+        return np.asarray(clf.coef_, dtype=np.float64)
+    if hasattr(clf, "calibrated_classifiers_"):
+        mats = [np.asarray(cc.estimator.coef_, dtype=np.float64) for cc in clf.calibrated_classifiers_]
+        return np.mean(mats, axis=0)
+    raise TypeError(f"Unsupported classifier for linear weight inspection: {type(clf)}")
 
 
 def load_split(csv_name: str) -> pd.DataFrame:
@@ -96,12 +122,13 @@ def load_split(csv_name: str) -> pd.DataFrame:
 def export_top_features(pipe: Pipeline, out_path: Path, top_k: int = TOP_K_FEATURES) -> None:
     """Export top-K positive-weight TF-IDF features per emotion class."""
     vec: TfidfVectorizer = pipe.named_steps["tfidf"]
-    clf: LogisticRegression = pipe.named_steps["clf"]
+    clf = pipe.named_steps["clf"]
     feature_names = vec.get_feature_names_out()
+    coef_mat = extract_coef_matrix(clf)
 
     rows: list[dict[str, object]] = []
     for class_idx, class_id in enumerate(clf.classes_):
-        coefs = clf.coef_[class_idx]
+        coefs = coef_mat[class_idx]
         top_indices = np.argsort(coefs)[::-1][:top_k]
         class_name = LABEL_ID_TO_NAME[int(class_id)]
         for rank, feat_idx in enumerate(top_indices, start=1):
@@ -138,132 +165,123 @@ def train_and_select() -> dict[str, object]:
         "weighted_f1": "f1_weighted",
     }
 
-    ablation_results: list[dict[str, object]] = []
-    for class_weight in CLASS_WEIGHT_GRID:
-        for c_val in C_GRID:
-            pipe = build_pipeline(c_val=c_val, class_weight=class_weight)
-            cv_out = cross_validate(
-                pipe,
-                x_train,
-                y_train,
-                cv=skf,
-                scoring=scoring,
-                n_jobs=-1,
-                return_train_score=True,
-            )
-            entry: dict[str, object] = {
-                "C": float(c_val),
-                "class_weight": class_weight if class_weight is not None else "none",
-                "cv_accuracy_mean": round(float(cv_out["test_accuracy"].mean()), 4),
-                "cv_accuracy_std": round(float(cv_out["test_accuracy"].std()), 4),
-                "cv_macro_precision_mean": round(float(cv_out["test_macro_precision"].mean()), 4),
-                "cv_macro_recall_mean": round(float(cv_out["test_macro_recall"].mean()), 4),
-                "cv_macro_f1_mean": round(float(cv_out["test_macro_f1"].mean()), 4),
-                "cv_macro_f1_std": round(float(cv_out["test_macro_f1"].std()), 4),
-                "cv_weighted_f1_mean": round(float(cv_out["test_weighted_f1"].mean()), 4),
-                "cv_train_accuracy_mean": round(float(cv_out["train_accuracy"].mean()), 4),
-                "cv_train_macro_f1_mean": round(float(cv_out["train_macro_f1"].mean()), 4),
-            }
-            ablation_results.append(entry)
-            print(
-                f"C={c_val:<3} | weight={entry['class_weight']:<8} | "
-                f"Acc={entry['cv_accuracy_mean']:.4f} +/- {entry['cv_accuracy_std']:.4f} | "
-                f"MacroF1={entry['cv_macro_f1_mean']:.4f} +/- {entry['cv_macro_f1_std']:.4f} | "
-                f"MacroRec={entry['cv_macro_recall_mean']:.4f}"
-            )
+    ablation_rows: list[dict[str, object]] = []
+    for family, c_val, class_weight in CANDIDATE_GRID:
+        pipe = build_pipeline(family, c_val=c_val, class_weight=class_weight)
+        cv_res = cross_validate(
+            pipe,
+            x_train,
+            y_train,
+            cv=skf,
+            scoring=scoring,
+            return_train_score=True,
+            n_jobs=1,
+        )
+        weight_label = "none" if class_weight is None else class_weight
+        val_acc = float(cv_res["test_accuracy"].mean())
+        val_f1 = float(cv_res["test_macro_f1"].mean())
+        tr_acc = float(cv_res["train_accuracy"].mean())
+        tr_f1 = float(cv_res["train_macro_f1"].mean())
+        row = {
+            "model_family": family,
+            "C": float(c_val),
+            "class_weight": weight_label,
+            "cv_accuracy_mean": round(val_acc, 4),
+            "cv_accuracy_std": round(float(cv_res["test_accuracy"].std()), 4),
+            "cv_macro_precision_mean": round(float(cv_res["test_macro_precision"].mean()), 4),
+            "cv_macro_recall_mean": round(float(cv_res["test_macro_recall"].mean()), 4),
+            "cv_macro_f1_mean": round(val_f1, 4),
+            "cv_macro_f1_std": round(float(cv_res["test_macro_f1"].std()), 4),
+            "cv_weighted_f1_mean": round(float(cv_res["test_weighted_f1"].mean()), 4),
+            "cv_train_accuracy_mean": round(tr_acc, 4),
+            "cv_train_macro_f1_mean": round(tr_f1, 4),
+            "cv_accuracy_gap": round(tr_acc - val_acc, 4),
+            "cv_macro_f1_gap": round(tr_f1 - val_f1, 4),
+        }
+        ablation_rows.append(row)
+        print(
+            f"{family:22s} | C={c_val:<4} | w={weight_label:<8} | "
+            f"Acc={row['cv_accuracy_mean']:.4f} (gap {row['cv_accuracy_gap']:.4f}) | "
+            f"MF1={row['cv_macro_f1_mean']:.4f} (gap {row['cv_macro_f1_gap']:.4f}) | "
+            f"MP={row['cv_macro_precision_mean']:.4f} | MR={row['cv_macro_recall_mean']:.4f}"
+        )
 
-    best_by_macro_f1 = max(
-        ablation_results,
-        key=lambda r: (float(r["cv_macro_f1_mean"]), float(r["cv_accuracy_mean"])),
+    winner = max(
+        ablation_rows,
+        key=lambda r: (r["cv_macro_f1_mean"], r["cv_accuracy_mean"]),
     )
-    best_by_accuracy = max(
-        ablation_results,
-        key=lambda r: (float(r["cv_accuracy_mean"]), float(r["cv_macro_f1_mean"])),
+    prior_lr = next(
+        r for r in ablation_rows
+        if r["model_family"] == "logistic_regression" and r["C"] == 4.0 and r["class_weight"] == "balanced"
     )
+    upgrade_delta = {
+        "accuracy_delta": round(float(winner["cv_accuracy_mean"]) - float(prior_lr["cv_accuracy_mean"]), 4),
+        "macro_precision_delta": round(float(winner["cv_macro_precision_mean"]) - float(prior_lr["cv_macro_precision_mean"]), 4),
+        "macro_recall_delta": round(float(winner["cv_macro_recall_mean"]) - float(prior_lr["cv_macro_recall_mean"]), 4),
+        "macro_f1_delta": round(float(winner["cv_macro_f1_mean"]) - float(prior_lr["cv_macro_f1_mean"]), 4),
+        "accuracy_gap_delta": round(float(winner["cv_accuracy_gap"]) - float(prior_lr["cv_accuracy_gap"]), 4),
+        "macro_f1_gap_delta": round(float(winner["cv_macro_f1_gap"]) - float(prior_lr["cv_macro_f1_gap"]), 4),
+    }
 
-    # Select winner by mean CV Macro F1 because the train set has 9.37x class imbalance
-    winner_cfg = best_by_macro_f1
-    winner_c = float(winner_cfg["C"])
-    winner_weight = None if winner_cfg["class_weight"] == "none" else str(winner_cfg["class_weight"])
-
-    final_pipe = build_pipeline(c_val=winner_c, class_weight=winner_weight)
+    winner_weight = None if winner["class_weight"] == "none" else str(winner["class_weight"])
+    final_pipe = build_pipeline(
+        model_family=str(winner["model_family"]),
+        c_val=float(winner["C"]),
+        class_weight=winner_weight,
+    )
     final_pipe.fit(x_train, y_train)
     joblib.dump(final_pipe, PIPELINE_PATH)
-
-    # Export interpretability features
     export_top_features(final_pipe, TOP_FEATURES_PATH, top_k=TOP_K_FEATURES)
 
-    # Sanity validation metrics (test.csv is reserved strictly for m4_evaluate.py)
     val_preds = final_pipe.predict(x_val)
-    target_names = [LABEL_ID_TO_NAME[i] for i in range(len(LABEL_ID_TO_NAME))]
+    class_names = [LABEL_ID_TO_NAME[i] for i in range(len(LABEL_ID_TO_NAME))]
     val_report = classification_report(
-        y_val, val_preds, target_names=target_names, output_dict=True, zero_division=0
+        y_val, val_preds, target_names=class_names, output_dict=True, zero_division=0
     )
-
-    best_unweighted = max(
-        (r for r in ablation_results if r["class_weight"] == "none"),
-        key=lambda r: float(r["cv_macro_f1_mean"]),
-    )
-    best_balanced = max(
-        (r for r in ablation_results if r["class_weight"] == "balanced"),
-        key=lambda r: float(r["cv_macro_f1_mean"]),
-    )
+    val_metrics = {
+        "accuracy": round(float(accuracy_score(y_val, val_preds)), 4),
+        "precision_macro": round(float(precision_score(y_val, val_preds, average="macro", zero_division=0)), 4),
+        "precision_weighted": round(float(precision_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
+        "recall_macro": round(float(recall_score(y_val, val_preds, average="macro", zero_division=0)), 4),
+        "recall_weighted": round(float(recall_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
+        "f1_macro": round(float(f1_score(y_val, val_preds, average="macro", zero_division=0)), 4),
+        "f1_weighted": round(float(f1_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
+        "per_class_report": val_report,
+    }
 
     vocab_size = int(len(final_pipe.named_steps["tfidf"].vocabulary_))
-    payload: dict[str, object] = {
-        "model_architecture": "Pipeline(tfidf=TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2), clf=LogisticRegression(max_iter=2000, random_state=42))",
+    summary = {
+        "model_architecture": (
+            f"Pipeline(tfidf=TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2), "
+            f"clf={winner['model_family']}(C={winner['C']}, class_weight={winner['class_weight']}))"
+        ),
         "train_rows": int(len(train_df)),
         "val_rows": int(len(val_df)),
         "tfidf_vocab_size": vocab_size,
         "cv_protocol": f"{N_FOLDS}-fold StratifiedKFold (shuffle=True, random_state={RANDOM_STATE}) on train.csv only",
         "selection_criterion": "Highest mean CV Macro F1 (tie-break: mean CV Accuracy)",
-        "ablation_results": ablation_results,
-        "best_unweighted": best_unweighted,
-        "best_balanced": best_balanced,
-        "balanced_vs_unweighted_delta": {
-            "accuracy_delta": round(
-                float(best_balanced["cv_accuracy_mean"]) - float(best_unweighted["cv_accuracy_mean"]), 4
-            ),
-            "macro_precision_delta": round(
-                float(best_balanced["cv_macro_precision_mean"]) - float(best_unweighted["cv_macro_precision_mean"]), 4
-            ),
-            "macro_recall_delta": round(
-                float(best_balanced["cv_macro_recall_mean"]) - float(best_unweighted["cv_macro_recall_mean"]), 4
-            ),
-            "macro_f1_delta": round(
-                float(best_balanced["cv_macro_f1_mean"]) - float(best_unweighted["cv_macro_f1_mean"]), 4
-            ),
-        },
-        "best_by_accuracy": best_by_accuracy,
-        "selected_model": winner_cfg,
-        "selected_model_val_metrics": {
-            "accuracy": round(float(accuracy_score(y_val, val_preds)), 4),
-            "precision_macro": round(float(precision_score(y_val, val_preds, average="macro", zero_division=0)), 4),
-            "precision_weighted": round(float(precision_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
-            "recall_macro": round(float(recall_score(y_val, val_preds, average="macro", zero_division=0)), 4),
-            "recall_weighted": round(float(recall_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
-            "f1_macro": round(float(f1_score(y_val, val_preds, average="macro", zero_division=0)), 4),
-            "f1_weighted": round(float(f1_score(y_val, val_preds, average="weighted", zero_division=0)), 4),
-            "per_class_report": val_report,
-        },
+        "ablation_results": ablation_rows,
+        "prior_lr_baseline": prior_lr,
+        "selected_model": winner,
+        "upgrade_vs_prior_lr_delta": upgrade_delta,
+        "selected_model_val_metrics": val_metrics,
         "artifacts": {
             "pipeline_path": str(PIPELINE_PATH.relative_to(ROOT_DIR)),
             "top_features_csv": str(TOP_FEATURES_PATH.relative_to(ROOT_DIR)),
         },
     }
 
-    CV_ABLATION_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"\nSelected: C={winner_c}, class_weight={winner_cfg['class_weight']}")
+    CV_ABLATION_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    print(f"\nSelected: {winner['model_family']} (C={winner['C']}, class_weight={winner['class_weight']})")
+    print(f"Delta vs prior LR(C=4.0, balanced): {upgrade_delta}")
     print(f"TF-IDF vocab size: {vocab_size:,}")
     print(
-        f"Validation: Acc={payload['selected_model_val_metrics']['accuracy']:.4f}, "
-        f"MacroF1={payload['selected_model_val_metrics']['f1_macro']:.4f}, "
-        f"WeightedF1={payload['selected_model_val_metrics']['f1_weighted']:.4f}"
+        f"Validation: Acc={val_metrics['accuracy']:.4f}, "
+        f"MacroP={val_metrics['precision_macro']:.4f}, MacroR={val_metrics['recall_macro']:.4f}, "
+        f"MacroF1={val_metrics['f1_macro']:.4f}, WeightedF1={val_metrics['f1_weighted']:.4f}"
     )
-    print(f"Saved pipeline -> {PIPELINE_PATH}")
-    print(f"Saved CV ablation -> {CV_ABLATION_PATH}")
-    print(f"Saved top features -> {TOP_FEATURES_PATH}")
-    return payload
+    return summary
 
 
 if __name__ == "__main__":

@@ -10,12 +10,12 @@
       "pred_id": 0,
       "pred_label": "sadness",
       "probabilities": {
-        "sadness": 0.81101,
-        "joy": 0.05879,
-        "love": 0.019936,
-        "anger": 0.067281,
-        "fear": 0.032859,
-        "surprise": 0.010124
+        "sadness": 0.960455,
+        "joy": 0.005096,
+        "love": 0.004443,
+        "anger": 0.017345,
+        "fear": 0.009341,
+        "surprise": 0.003321
       }
     },
     {
@@ -26,28 +26,28 @@
       "pred_id": 0,
       "pred_label": "sadness",
       "probabilities": {
-        "sadness": 0.967001,
-        "joy": 0.016284,
-        "love": 0.003106,
-        "anger": 0.006774,
-        "fear": 0.004823,
-        "surprise": 0.00201
+        "sadness": 0.990095,
+        "joy": 0.002904,
+        "love": 0.00111,
+        "anger": 0.002455,
+        "fear": 0.001711,
+        "surprise": 0.001725
       }
     },
     {
       "row_index": 2,
       "text": "i never make her separate from me because i don t ever want her to feel like i m ashamed with her",
-      "clean_text": "never make separate ever want feel like ashamed",
+      "clean_text": "never make separate not ever want feel like ashamed",
       "true_label": "sadness",
       "pred_id": 0,
       "pred_label": "sadness",
       "probabilities": {
-        "sadness": 0.603432,
-        "joy": 0.225235,
-        "love": 0.06295,
-        "anger": 0.051062,
-        "fear": 0.046471,
-        "surprise": 0.010851
+        "sadness": 0.883962,
+        "joy": 0.08812,
+        "love": 0.00976,
+        "anger": 0.009184,
+        "fear": 0.006158,
+        "surprise": 0.002816
       }
     },
     {
@@ -58,12 +58,12 @@
       "pred_id": 1,
       "pred_label": "joy",
       "probabilities": {
-        "sadness": 0.152928,
-        "joy": 0.531508,
-        "love": 0.031602,
-        "anger": 0.088792,
-        "fear": 0.16955,
-        "surprise": 0.02562
+        "sadness": 0.028462,
+        "joy": 0.895087,
+        "love": 0.005523,
+        "anger": 0.014453,
+        "fear": 0.053001,
+        "surprise": 0.003473
       }
     },
     {
@@ -74,12 +74,12 @@
       "pred_id": 0,
       "pred_label": "sadness",
       "probabilities": {
-        "sadness": 0.925108,
-        "joy": 0.013202,
-        "love": 0.010845,
-        "anger": 0.017656,
-        "fear": 0.024181,
-        "surprise": 0.009008
+        "sadness": 0.967362,
+        "joy": 0.000496,
+        "love": 0.005308,
+        "anger": 0.007888,
+        "fear": 0.013898,
+        "surprise": 0.005049
       }
     }
   ]

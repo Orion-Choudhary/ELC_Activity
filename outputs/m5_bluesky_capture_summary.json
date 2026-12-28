@@ -1,0 +1,30 @@
+{
+  "endpoint": "wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post",
+  "captured_at_utc": "2026-12-28T09:22:24.007618+00:00",
+  "filters": {
+    "collection": "app.bsky.feed.post",
+    "operation": "create",
+    "language": "en*",
+    "exclude_replies": true,
+    "length_chars": [
+      25,
+      200
+    ],
+    "min_ascii_letter_ratio": 0.9,
+    "classroom_safety_filter": true
+  },
+  "counts": {
+    "events_received": 1291,
+    "post_creates": 1127,
+    "dropped_non_english": 689,
+    "dropped_reply": 219,
+    "dropped_length_or_script": 145,
+    "dropped_safety_filter": 5,
+    "dropped_duplicate": 0,
+    "kept": 69
+  },
+  "raw_csv": "data\\raw\\bluesky_stream_sample.csv",
+  "demo_csv": "data\\bluesky_demo_stream.csv",
+  "demo_rows": 57,
+  "manual_classroom_review_removed": 3
+}

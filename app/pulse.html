@@ -1,40 +1,243 @@
 <style>
-.stMainBlockContainer{max-width:1180px;padding:4rem 3rem 2rem}
-.stApp{background:color-mix(in srgb,var(--st-background-color) 95%,#76a5c2)}
-.stMain [data-testid="stForm"],.stMain [data-testid="stVerticalBlockBorderWrapper"]{background:var(--st-background-color);border-radius:16px}
-.stMain h3{font-size:1.13rem;letter-spacing:-.02em;padding:0}
-.stMain button[kind="primaryFormSubmit"],.stMain button[kind="primary"]{background:#08786f;border-color:#08786f;color:white}
-.stMain button[kind="primaryFormSubmit"]:hover,.stMain button[kind="primary"]:hover{background:#075952}
-.pulse-head{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(112deg,#12283e 32%,#104f58);border-radius:18px;padding:22px 30px;color:white}
-.pulse-head small,.pulse-message small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin-bottom:6px}
-.pulse-head small{color:#78e7cf}
-.pulse-head strong{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em;line-height:1.15}
-.pulse-head:after{content:"";width:32%;max-width:300px;height:62px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 64'%3E%3Cpath d='M2 33H42L53 23L62 41L74 33H100L115 6L132 59L149 20L159 33H193L203 25L212 41L222 33H278' fill='none' stroke='%2375efd1' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='278' cy='33' r='5' fill='%2375efd1'/%3E%3C/svg%3E")}
-.stMain button[kind="segmented_controlActive"]{background:#0d675f;color:white;border-color:#0d675f}
-.pulse-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.pulse-stats>div,.pulse-message,.pulse-bars,.pulse-term{font-variant-numeric:tabular-nums}
-.pulse-stats>div,.pulse-message{padding:13px 18px;background:var(--st-background-color);border:1px solid #849ab443;border-radius:14px}
-.pulse-stats>div:first-child{background:#0d675f;color:white}
-.pulse-stats small,.pulse-caption{font-size:14px;opacity:.8}
-.pulse-stats strong{display:block;font-size:25px;letter-spacing:-.03em}
-.pulse-row{display:grid;grid-template-columns:80px 1fr 63px;align-items:center;gap:10px;height:37px;font-size:15px}
-.pulse-row>div{background:#879ab326;border-radius:10px}
-.pulse-row i{display:block;height:11px;border-radius:10px}
-.pulse-row b{text-align:right}
-.pulse-term{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #849ab433;padding:6px 2px;overflow-wrap:anywhere}
-.pulse-term b{font-family:monospace}
-.pulse-message{border-left:4px solid #159789;overflow-wrap:anywhere}
-.pulse-message small{opacity:.75;letter-spacing:.07em}
-@media(max-width:750px){
-.stMainBlockContainer{padding:3.8rem 1rem 2rem}
-.pulse-head{padding:18px}
-.pulse-head:after{display:none}
-.pulse-stats{grid-template-columns:repeat(2,1fr);gap:8px}
-.pulse-stats>div{padding:10px}
-.pulse-stats strong{font-size:20px}
-.pulse-row{grid-template-columns:65px 1fr 55px}
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #111827;
+  --muted: #52606d;
+  --line: #e2e8f0;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #ecfdf5;
+  --radius: 12px;
+}
+
+.stApp {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.stMainBlockContainer {
+  max-width: 1120px;
+  padding: 2.25rem 2.5rem 3rem;
+}
+
+header[data-testid="stHeader"] {
+  background: transparent;
+}
+
+.stMain h1, .stMain h2, .stMain h3 {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+
+.stMain h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.75rem;
+}
+
+/* Header row */
+.mp-title {
+  margin: 0;
+  padding-top: 1.4rem;
+}
+.mp-title h1 {
+  font-size: clamp(1.85rem, 2.8vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin: 0 0 0.45rem 0;
+  color: var(--ink);
+}
+.mp-title p {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+  max-width: 46ch;
+}
+
+/* Surfaces & Controls */
+.stMain [data-testid="stForm"],
+.stMain [data-testid="stVerticalBlockBorderWrapper"] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.stMain button[kind="primaryFormSubmit"],
+.stMain button[kind="primary"] {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #ffffff;
+  border-radius: var(--radius);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stMain button[kind="primaryFormSubmit"]:hover,
+.stMain button[kind="primary"]:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.stMain button[kind="secondary"] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+}
+.stMain button[kind="secondary"]:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stMain button[kind="segmented_controlActive"] {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+/* Metric Strip */
+.mp-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0.75rem 0 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.mp-metric {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.mp-metric.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.mp-metric small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.mp-metric.is-primary small {
+  color: rgba(255, 255, 255, 0.82);
+}
+.mp-metric strong {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* Probability Bars */
+.mp-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.mp-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 56px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+.mp-row span {
+  color: var(--ink);
+  font-weight: 500;
+}
+.mp-track {
+  height: 8px;
+  background: #edf1f5;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.mp-row b {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: right;
+  color: var(--muted);
+}
+
+/* Feature Weights */
+.mp-term {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.mp-term:last-child {
+  border-bottom: none;
+}
+.mp-term b {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  color: var(--accent);
+}
+
+/* Live Feed Quote */
+.mp-feed-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.mp-feed-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* Inline Status */
+.mp-note {
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mp-divider {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 0.5rem 0 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .stMainBlockContainer { padding: 1.5rem 1rem 2rem; }
+  .mp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mp-metric strong { font-size: 1.2rem; }
+  .mp-row { grid-template-columns: 68px 1fr 48px; }
 }
 </style>
-<div class="pulse-head">
-  <div><small>3P13 &nbsp; / &nbsp; Module 05</small><strong role="heading" aria-level="1">Mood &amp; Alert Pulse</strong></div>
-</div>

@@ -334,13 +334,26 @@ def evaluate_all() -> dict[str, object]:
 
     # Assemble metrics JSON
     clf = pipe.named_steps["clf"]
-    metrics_payload: dict[str, object] = {
-        "model_params": {
+    if hasattr(clf, "estimator") and clf.estimator is not None:
+        base_clf = clf.estimator
+        model_params: dict[str, object] = {
+            "wrapper": type(clf).__name__,
+            "cv": int(clf.cv) if isinstance(clf.cv, int) else str(clf.cv),
+            "base_estimator": type(base_clf).__name__,
+            "C": float(base_clf.C),
+            "class_weight": base_clf.class_weight if base_clf.class_weight is not None else "none",
+            "random_state": int(base_clf.random_state),
+        }
+    else:
+        model_params = {
+            "estimator": type(clf).__name__,
             "C": float(clf.C),
             "class_weight": clf.class_weight if clf.class_weight is not None else "none",
             "max_iter": int(clf.max_iter),
             "random_state": int(clf.random_state),
-        },
+        }
+    metrics_payload: dict[str, object] = {
+        "model_params": model_params,
         "validation": val_metrics,
         "test": test_metrics,
         "test_leakage_clean": leakage_clean_metrics,

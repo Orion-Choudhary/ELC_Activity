@@ -100,6 +100,13 @@ CONTRACTION_MAP: dict[str, str] = {
 _URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 _SOCIAL_TAG_RE = re.compile(r"@\w+|#\w+")
 _APOSTROPHE_RE = re.compile(r"['’]")
+_SPLIT_NEG_RE = re.compile(
+    r"\b(didn|don|doesn|can|won|isn|aren|wasn|weren|haven|hasn|hadn|wouldn|couldn|shouldn|mustn|needn|ain)\s+t\b",
+    re.IGNORECASE,
+)
+_SPLIT_I_RE = re.compile(r"\b(i)\s+(m|ve|d|ll)\b", re.IGNORECASE)
+_SPLIT_PRON_RE = re.compile(r"\b(you|they|we)\s+(re|ve|ll|d)\b", re.IGNORECASE)
+_SPLIT_S_RE = re.compile(r"\b(that|what|here|there|he|she|let)\s+s\b", re.IGNORECASE)
 _NON_ALPHA_RE = re.compile(r"[^a-z\s]")
 _MULTISPACE_RE = re.compile(r"\s+")
 
@@ -132,6 +139,10 @@ def preprocess_text(text: str) -> str:
     cleaned = _SOCIAL_TAG_RE.sub(" ", cleaned)
     cleaned = _APOSTROPHE_RE.sub("", cleaned)
     cleaned = _NON_ALPHA_RE.sub(" ", cleaned)
+    cleaned = _SPLIT_NEG_RE.sub(r"\1t", cleaned)
+    cleaned = _SPLIT_I_RE.sub(r"\1\2", cleaned)
+    cleaned = _SPLIT_PRON_RE.sub(r"\1\2", cleaned)
+    cleaned = _SPLIT_S_RE.sub(r"\1s", cleaned)
     cleaned = _MULTISPACE_RE.sub(" ", cleaned).strip()
     if not cleaned:
         return ""
@@ -159,6 +170,9 @@ def _run_self_checks() -> None:
     """Verify live/dataset parity, negation preservation, and edge-case safety."""
     assert preprocess_text("I didn't feel happy!!") == preprocess_text("i didnt feel happy"), (
         "Live apostrophe contraction must match dataset apostrophe-less contraction"
+    )
+    assert preprocess_text("i didn t mean to get angry") == preprocess_text("i didn't mean to get angry"), (
+        "Space-split dataset contractions ('didn t') must normalize identically to 'didn't'"
     )
     assert "not" in preprocess_text("i do not feel happy").split(), (
         "Negation token 'not' must be preserved"

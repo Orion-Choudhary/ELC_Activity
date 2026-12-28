@@ -20,8 +20,8 @@
   },
   "train_preprocessing_stats": {
     "raw_mean_tokens": 19.166,
-    "clean_mean_tokens": 9.391,
-    "token_reduction_pct": 51.0,
+    "clean_mean_tokens": 9.453,
+    "token_reduction_pct": 50.68,
     "raw_unique_tokens": 15212,
     "clean_unique_tokens": 15025,
     "empty_after_clean_train": 0

@@ -39,13 +39,21 @@ def predict(pipe, text, source=None):
     return dict(**row, clean=clean, scores=scores)
 
 
+def _coef_row(clf, class_index):
+    if hasattr(clf, "coef_"):
+        return clf.coef_[class_index]
+    if hasattr(clf, "calibrated_classifiers_"):
+        return np.mean([cc.estimator.coef_[class_index] for cc in clf.calibrated_classifiers_], axis=0)
+    raise TypeError(f"Unsupported classifier for top_terms: {type(clf)}")
+
+
 def top_terms(pipe, result):
     vec = pipe.named_steps["tfidf"]
     x = vec.transform([result["clean"]])
     i = list(result["scores"]).index(result["predicted_label"])
-    weights = x.multiply(pipe.named_steps["clf"].coef_[i]).tocoo()
+    weights = x.multiply(_coef_row(pipe.named_steps["clf"], i)).tocoo()
     terms = vec.get_feature_names_out()
-    return [(terms[weights.col[j]], weights.data[j])
+    return [(terms[weights.col[j]], float(weights.data[j]))
             for j in weights.data.argsort()[::-1][:5]]
 
 
