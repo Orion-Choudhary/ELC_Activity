@@ -177,6 +177,22 @@ def add_plain_table(doc: Document, header: list[str], rows: list[list[str]]) -> 
     spacer.paragraph_format.space_after = Pt(6)
 
 
+def add_code_block(doc: Document, code_lines: list[str]) -> None:
+    """Render a plain black monospace code block inside a 1x1 bordered table."""
+    tbl = doc.add_table(rows=1, cols=1)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_plain_table_borders(tbl)
+    cell = tbl.cell(0, 0)
+    p = cell.paragraphs[0]
+    p.paragraph_format.space_before = Pt(3)
+    p.paragraph_format.space_after = Pt(3)
+    p.paragraph_format.line_spacing = 1.05
+    set_run_black(p.add_run("\n".join(code_lines)), 7.8, font_name="Consolas")
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(5)
+
+
 def add_figure(doc: Document, caption: str, img_path: Path) -> None:
     if not img_path.exists():
         raise FileNotFoundError(f"Missing image: {img_path}")
@@ -275,6 +291,15 @@ def build_docx() -> None:
             img_path = (REPORT_MD.parent / rel).resolve()
             add_figure(doc, caption, img_path)
             i += 1
+            continue
+        if line.startswith("```"):
+            code_lines = []
+            i += 1
+            while i < n and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i].rstrip("\r\n"))
+                i += 1
+            i += 1
+            add_code_block(doc, code_lines)
             continue
         if line.startswith("|"):
             tbl_lines = []

@@ -77,6 +77,23 @@ Training messages are short and right-skewed (skewness 0.957): the typical tweet
 
 ![Message length distribution and spread by class](../outputs/m1_text_length_distribution.png)
 
+Relevant implementation (`src/m1_eda.py`):
+
+```python
+def compute_entropy(counts: np.ndarray) -> tuple[float, float]:
+    p = counts / counts.sum()
+    p = p[p > 0]
+    h_bits = float(-np.sum(p * np.log2(p)))
+    h_norm = float(h_bits / np.log2(len(counts)))
+    return h_bits, h_norm
+
+def compute_token_mi_chi2(texts: list[str], labels: np.ndarray) -> pd.DataFrame:
+    cv = CountVectorizer(binary=True, min_df=5, token_pattern=r"(?u)\b[a-z]+\b")
+    xb = cv.fit_transform(texts)
+    vocab = cv.get_feature_names_out()
+    chi2_vals, p_vals = chi2(xb, labels)
+```
+
 <!-- PAGEBREAK -->
 
 ## Module 2: Preprocessing data for all four modalities
@@ -100,6 +117,32 @@ We tested each preprocessing choice using five-fold cross-validation on the trai
 
 ![Text length and vocabulary before and after preprocessing](../outputs/m2_text_before_after.png)
 
+Relevant implementation (`src/preprocess_text.py`):
+
+```python
+def preprocess_text(text: str) -> str:
+    if not isinstance(text, str):
+        return ""
+    cleaned = text.lower()
+    cleaned = _URL_RE.sub(" ", cleaned)
+    cleaned = _SOCIAL_TAG_RE.sub(" ", cleaned)
+    cleaned = _APOSTROPHE_RE.sub("", cleaned)
+    cleaned = _NON_ALPHA_RE.sub(" ", cleaned)
+    cleaned = _SPLIT_NEG_RE.sub(r"\1t", cleaned)
+    cleaned = _SPLIT_I_RE.sub(r"\1\2", cleaned)
+    cleaned = _SPLIT_PRON_RE.sub(r"\1\2", cleaned)
+    cleaned = _SPLIT_S_RE.sub(r"\1s", cleaned)
+    cleaned = _MULTISPACE_RE.sub(" ", cleaned).strip()
+    if not cleaned:
+        return ""
+    expanded_tokens: list[str] = []
+    for tok in cleaned.split():
+        expanded = CONTRACTION_MAP.get(tok)
+        expanded_tokens.extend(expanded.split() if expanded else [tok])
+    sw = get_stopwords()
+    return " ".join(tok for tok in expanded_tokens if tok not in sw)
+```
+
 ### Image data
 
 Code: `src/m2_image.py` | Sample: `data/raw/sample_image.png` (`scipy.datasets.face`, derived from Pixnio)
@@ -110,6 +153,20 @@ Third, we compared 3x3 Gaussian blur (sigma 1.0) against a 3x3 Median filter. On
 
 ![Image preprocessing steps from original RGB to filtered and augmented views](../outputs/m2_image_before_after.png)
 
+Relevant implementation (`src/m2_image.py`):
+
+```python
+resized_rgb = cv2.resize(raw_rgb, TARGET_SIZE, interpolation=cv2.INTER_AREA)
+normalized_rgb = resized_rgb.astype(np.float32) / 255.0
+gray_u8 = cv2.cvtColor(resized_rgb, cv2.COLOR_RGB2GRAY)
+gaussian_u8 = cv2.GaussianBlur(gray_u8, GAUSSIAN_KERNEL, sigmaX=GAUSSIAN_SIGMA)
+median_u8 = cv2.medianBlur(gray_u8, MEDIAN_KERNEL)
+flipped = cv2.flip(resized_rgb, 1)
+rot_mat = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), ROTATION_DEG, 1.0)
+rotated = cv2.warpAffine(flipped, rot_mat, (w, h), borderMode=cv2.BORDER_REFLECT_101)
+augmented_rgb = np.clip(rotated.astype(np.float32) * BRIGHTNESS_FACTOR, 0, 255).astype(np.uint8)
+```
+
 ### Audio data
 
 Code: `src/m2_audio.py` | Sample: `data/raw/sample_audio.wav` (LibriSpeech `libri1`, CC-BY-4.0)
@@ -118,6 +175,20 @@ Starting from a 10-second spoken English clip sampled at 22,050 Hz, we resampled
 
 ![Audio waveform before and after filtering with Log-Mel spectrogram and MFCCs](../outputs/m2_audio_before_after.png)
 
+Relevant implementation (`src/m2_audio.py`):
+
+```python
+def bandpass_filter(signal: np.ndarray, sr: int, low_hz: float, high_hz: float, order: int):
+    nyquist = 0.5 * sr
+    low = max(1.0, min(low_hz, nyquist * 0.2))
+    high = min(high_hz, nyquist * 0.95)
+    sos = butter(order, [low / nyquist, high / nyquist], btype="bandpass", output="sos")
+    return sosfiltfilt(sos, signal).astype(np.float32), float(low), float(high)
+
+y_resampled = librosa.resample(y_raw_mono, orig_sr=orig_sr, target_sr=TARGET_SR)
+y_trimmed, trim_indices = librosa.effects.trim(y_resampled, top_db=TRIM_TOP_DB)
+```
+
 ### EEG/ECG signal data
 
 Code: `src/m2_ecg.py` | Sample: `data/raw/sample_ecg.csv` (MIT-BIH Arrhythmia Database record 208, lead MLII, 360 Hz)
@@ -125,6 +196,20 @@ Code: `src/m2_ecg.py` | Sample: `data/raw/sample_ecg.csv` (MIT-BIH Arrhythmia Da
 We extracted the first 60 seconds (21,600 samples) of MIT-BIH record 208 via SciPy, which contains normal sinus rhythm, premature ventricular contractions after 16 seconds, baseline wander, and 60 Hz power-line interference. Applying a 4th-order zero-phase Butterworth bandpass filter (0.5 to 40 Hz) followed by a 60 Hz IIR notch filter (`Q=30`) removed the baseline drift (mean moved from -0.1775 mV to 0.0013 mV) and suppressed 60 Hz mains power by 68.48 dB in the Welch power spectrum. We then standardized the cleaned signal to zero mean and unit variance and segmented the 60-second recording into 30 non-overlapping 2-second windows (720 samples per window).
 
 ![ECG raw signal, filtered and standardized windows, and Welch power spectrum](../outputs/m2_ecg_before_after.png)
+
+Relevant implementation (`src/m2_ecg.py`):
+
+```python
+sos = signal.butter(4, [0.5, 40], btype="bandpass", fs=FS, output="sos")
+band = signal.sosfiltfilt(sos, raw)
+b, a = signal.iirnotch(60, Q=30, fs=FS)
+filtered = signal.filtfilt(b, a, band)
+z = (filtered - filtered.mean()) / filtered.std()
+windows = z.reshape(-1, WINDOW)
+freq, before = signal.welch(raw, fs=FS, nperseg=4 * FS)
+_, after = signal.welch(filtered, fs=FS, nperseg=4 * FS)
+reduction = float(10 * np.log10(before[k] / after[k]))
+```
 
 <!-- PAGEBREAK -->
 
@@ -152,6 +237,21 @@ On that feature set, we ran a ten-configuration five-fold Stratified CV comparis
 | `calibrated_linear_svc` (selected) | 0.35 | `balanced` | 0.9078 (0.0757) | 0.8809 | 0.8683 | 0.8738 (0.1038) |
 | `calibrated_linear_svc` | 0.50 | `balanced` | 0.9079 (0.0795) | 0.8799 | 0.8680 | 0.8731 (0.1097) |
 | `calibrated_linear_svc` | 0.50 | `none` | 0.9083 (0.0803) | 0.8831 | 0.8650 | 0.8731 (0.1103) |
+
+Relevant implementation (`src/m3_train.py`):
+
+```python
+def build_pipeline(model_family: str, c_val: float, class_weight: str | None) -> Pipeline:
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+    if model_family == "logistic_regression":
+        clf = LogisticRegression(
+            C=c_val, class_weight=class_weight, max_iter=2000, random_state=RANDOM_STATE
+        )
+    elif model_family == "calibrated_linear_svc":
+        base = LinearSVC(C=c_val, class_weight=class_weight, random_state=RANDOM_STATE)
+        clf = CalibratedClassifierCV(base, cv=3)
+    return Pipeline([("tfidf", vec), ("clf", clf)])
+```
 
 ### Short summary note (Module 3A requirement)
 
@@ -196,6 +296,20 @@ Inspecting the 203 unseen test errors shows that most mistakes happen between cl
 
 Before connecting the model to the live dashboard, we saved the first five unseen test rows and their exact six-class probabilities into `outputs/m4_parity_check.json`. Running `python -m src.m5_live` confirmed that live preprocessing and inference match all five predicted labels and all 30 probabilities within `1e-6`.
 
+Relevant implementation (`src/m4_evaluate.py`):
+
+```python
+val_preds = pipe.predict(x_val)
+test_preds = pipe.predict(x_test)
+test_probs = pipe.predict_proba(x_test)
+val_metrics = compute_split_metrics(y_val, val_preds)
+test_metrics = compute_split_metrics(y_test, test_preds)
+
+train_raw_texts = set(train_df["text"].astype(str))
+overlap_mask = test_df["text"].astype(str).isin(train_raw_texts).to_numpy()
+leakage_clean_metrics = compute_split_metrics(y_test[~overlap_mask], test_preds[~overlap_mask])
+```
+
 <!-- PAGEBREAK -->
 
 ## Module 5: Deployment and real-time implementation
@@ -228,6 +342,26 @@ Every prediction logs its wall-clock `preprocess_ms` and `infer_ms` via `time.pe
 | Warm calls (excluding first cold start) | 62 | 0.10 / 0.10 / 0.16 | 4.23 / 4.32 / 6.11 | 3.41 / 4.33 / 5.03 / 6.19 |
 
 On the 30 replayed Bluesky posts, the model predicted 18 `joy`, 6 `anger`, 4 `sadness`, 1 `love`, and 1 `fear`, with 6 posts (20%) triggering the under-50% confidence warning (mostly news headlines and factual announcements).
+
+Relevant implementation (`src/m5_live.py`):
+
+```python
+def predict(pipe, text, source=None):
+    start = perf_counter()
+    clean = preprocess_text(text)
+    mid = perf_counter()
+    probabilities = pipe.predict_proba([clean])[0]
+    end = perf_counter()
+    i = int(probabilities.argmax())
+    scores = {LABEL_ID_TO_NAME[k]: float(p)
+              for k, p in zip(pipe.classes_, probabilities)}
+    label = LABEL_ID_TO_NAME[pipe.classes_[i]]
+    row = dict(timestamp=datetime.now(timezone.utc).isoformat(), source=source,
+               raw_len_chars=len(text), preprocess_ms=(mid - start) * 1000,
+               infer_ms=(end - mid) * 1000, total_ms=(end - start) * 1000,
+               predicted_label=label, confidence=scores[label])
+    return dict(**row, clean=clean, scores=scores)
+```
 
 ### Deployment evaluation note (Module 5 requirement)
 
@@ -287,6 +421,24 @@ Case changes, emojis, punctuation, and out-of-vocabulary slang caused 0 label fl
 Single-character typos were the dramatic failure point: 5 of 6 sentences flipped labels and winning confidence dropped by 47.68 percentage points on average. Once the misspelled emotion word falls out of the 17,753-word vocabulary, only `feel` survives in the feature vector, causing every misspelled sentence to collapse onto the exact same default class (`joy`).
 
 ![Confidence shift across single-condition perturbations](../outputs/m6_perturbation_shifts.png)
+
+Relevant implementation (`src/m6_experiments.py`):
+
+```python
+for word, typo in BASES:
+    text = "I feel " + word
+    base = record(3, "Base", text)
+    for kind, changed in {
+        "Emoji": text + " [emoji]", "Slang": text + " yaar",
+        "Caps": text.upper(), "Punctuation": text + "!!!",
+        "Negation": "I do not feel " + word, "Typo": "I feel " + typo,
+    }.items():
+        r = record(3, kind, changed)
+        r.update(base_text=text, base_prediction=base["prediction"],
+                 base_confidence=base["confidence"],
+                 shift_pp=100 * (r["confidence"] - base["confidence"]),
+                 flipped=r["prediction"] != base["prediction"])
+```
 
 <!-- PAGEBREAK -->
 

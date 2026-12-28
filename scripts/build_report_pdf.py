@@ -66,7 +66,8 @@ class OfficialReportPDF(FPDF):
         self.set_y(-14)
         self.set_font("Helvetica", "", 8.5)
         self.set_text_color(0, 0, 0)
-        self.cell(0, 8, f"{self.page_no()}", align="C")
+        offset = 1 if (ROOT_DIR / "report" / "ELC_Front.pdf").exists() else 0
+        self.cell(0, 8, f"{self.page_no() + offset}", align="C")
 
     def add_index_page(self, toc_entries: list[tuple[int, str, int]]) -> None:
         self.set_font("Helvetica", "B", 16)
@@ -164,6 +165,30 @@ class OfficialReportPDF(FPDF):
                     t_row.cell(sanitize(val))
         self.ln(3.5)
 
+    def add_code_block(self, code_lines: list[str]) -> None:
+        """Render a plain black monospace code block with a thin black outline."""
+        line_h = 3.9
+        pad = 2.5
+        block_h = len(code_lines) * line_h + 2 * pad
+        if self.get_y() + block_h > self.h - self.b_margin and block_h < 180:
+            self.add_page()
+        self.set_font("Courier", "", 7.2)
+        self.set_text_color(0, 0, 0)
+        self.set_draw_color(0, 0, 0)
+        self.set_line_width(0.2)
+        y_top = self.get_y()
+        self.ln(pad)
+        for cl in code_lines:
+            safe = cl.encode("latin-1", "replace").decode("latin-1")
+            if len(safe) > 102:
+                safe = safe[:99] + "..."
+            self.set_x(self.l_margin + pad)
+            self.cell(self.epw - 2 * pad, line_h, safe, ln=1)
+        y_bot = self.get_y() + pad
+        if y_bot > y_top:
+            self.rect(self.l_margin, y_top, self.epw, y_bot - y_top)
+        self.set_y(y_bot + 3.0)
+
     def add_figure(self, caption: str, img_path: Path) -> None:
         if not img_path.exists():
             raise FileNotFoundError(f"Missing report image: {img_path}")
@@ -235,6 +260,15 @@ def render_document(lines: list[str], toc_entries: list[tuple[int, str, int]] | 
             pdf.add_figure(caption, img_path)
             i += 1
             continue
+        if line.startswith("```"):
+            code_lines = []
+            i += 1
+            while i < n and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i].rstrip("\r\n"))
+                i += 1
+            i += 1  # skip closing fence
+            pdf.add_code_block(code_lines)
+            continue
         if line.startswith("|"):
             tbl_lines = []
             while i < n and lines[i].strip().startswith("|"):
@@ -273,21 +307,45 @@ def render_document(lines: list[str], toc_entries: list[tuple[int, str, int]] | 
 
 def parse_and_build() -> None:
     lines = REPORT_MD.read_text(encoding="utf-8").splitlines()
-    # Pass 1: discover exact page numbers for every section & subsection
+    # Body starts on page 2 once ELC_Front.pdf page 1 is prepended, so shift Index numbers by +1
     _, toc_pass1 = render_document(lines, toc_entries=None)
-    # Pass 2: render final PDF with exact page numbers in the Index
-    pdf, toc_pass2 = render_document(lines, toc_entries=toc_pass1)
-    # If TOC overflowed to 2 pages, run Pass 3 so numbers stay exact
+    shifted_1 = [(lvl, title, pg + 1) for lvl, title, pg in toc_pass1]
+    pdf, toc_pass2 = render_document(lines, toc_entries=shifted_1)
     if toc_pass1 != toc_pass2:
-        pdf, toc_pass2 = render_document(lines, toc_entries=toc_pass2)
+        shifted_2 = [(lvl, title, pg + 1) for lvl, title, pg in toc_pass2]
+        pdf, toc_pass2 = render_document(lines, toc_entries=shifted_2)
 
-    REPORT_PDF.parent.mkdir(parents=True, exist_ok=True)
-    pdf.output(str(REPORT_PDF))
-    print(f"Built {REPORT_PDF} ({pdf.page_no()} pages, {REPORT_PDF.stat().st_size:,} bytes)")
-    print("Index entries:")
+    body_pdf = ROOT_DIR / "report" / "_body_tmp.pdf"
+    pdf.output(str(body_pdf))
+
+    front_pdf = ROOT_DIR / "report" / "ELC_Front.pdf"
+    if front_pdf.exists():
+        try:
+            import pymupdf
+
+            merged = pymupdf.open()
+            front_doc = pymupdf.open(str(front_pdf))
+            merged.insert_pdf(front_doc, from_page=0, to_page=0)
+            body_doc = pymupdf.open(str(body_pdf))
+            merged.insert_pdf(body_doc)
+            merged.save(str(REPORT_PDF))
+            total_pages = len(merged)
+            merged.close()
+            front_doc.close()
+            body_doc.close()
+            body_pdf.unlink(missing_ok=True)
+        except ModuleNotFoundError:
+            print(f"Saved body PDF -> {body_pdf} (run merge with pymupdf to prepend ELC_Front.pdf page 1)")
+            total_pages = pdf.page_no() + 1
+    else:
+        body_pdf.replace(REPORT_PDF)
+        total_pages = pdf.page_no()
+
+    print(f"Built {REPORT_PDF} ({total_pages} pages, {REPORT_PDF.stat().st_size:,} bytes)")
+    print("Index entries (with ELC_Front.pdf page 1):")
     for lvl, title, pg in toc_pass2:
         indent = "  " if lvl == 3 else ""
-        print(f"  {indent}{title} ... p. {pg}")
+        print(f"  {indent}{title} ... p. {pg + 1}")
 
 
 if __name__ == "__main__":
