@@ -35,27 +35,30 @@ COLORS = {
     "surprise": "#b46d1f",
 }
 BLUESKY_DEMO_PATH = ROOT_DIR / "data" / "bluesky_demo_stream.csv"
-HAIRLINE_PATH = ROOT_DIR / "hairline-pulse-prism.html"
+HAIRLINE_PATH = ROOT_DIR / "hairline-mood-dial.html"
 
 st.html((Path(__file__).with_name("pulse.html")).read_text(encoding="utf-8"))
 
 
 def render_hairline_widget() -> None:
-    """Embed the validated interactive Hairline pulse-prism figure."""
+    """Embed the validated interactive Hairline mood-dial figure."""
     if not HAIRLINE_PATH.exists():
         return
     html_src = HAIRLINE_PATH.read_text(encoding="utf-8")
-    # Hide the standalone bench footer/controls cleanly when embedded in the dashboard header
+    # Strip standalone bench controls cleanly when embedded in the dashboard header
     compact_css = (
         "<style>"
         "html,body{margin:0;padding:0;background:#f7f8fa!important;overflow:hidden;}"
-        ".bench-wrap,.foot,.bar,.controls,footer,header,h1,p{display:none!important;}"
-        "main{padding:0!important;margin:0!important;min-height:0!important;}"
-        "svg{width:100%!important;height:172px!important;max-width:260px!important;display:block;margin:0 auto;}"
+        ".controls,#means,#rules,#name{display:none!important;}"
+        "main{padding:0!important;margin:0!important;min-height:0!important;max-width:none!important;}"
+        ".plate{background:#f7f8fa!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important;position:relative;}"
+        "#stage{width:100%!important;height:216px!important;display:flex;align-items:center;justify-content:center;}"
+        "#stage svg{width:100%!important;height:216px!important;max-width:290px!important;display:block;}"
+        "#read{position:absolute;right:6px;bottom:4px;font-size:11px;opacity:0.55;}"
         "</style>"
     )
     injected = html_src.replace("</head>", compact_css + "</head>", 1)
-    components.html(injected, height=176, scrolling=False)
+    components.html(injected, height=220, scrolling=False)
 
 
 def render_metrics(items: list[tuple[str, str]]) -> None:
@@ -168,7 +171,7 @@ def render_stream_mode(data: pd.DataFrame, source_tag: str, text_col: str, ts_co
 
 
 # --- Header ---
-h_left, h_right = st.columns([2.2, 1], vertical_alignment="center")
+h_left, h_right = st.columns([1.8, 1.2], vertical_alignment="center")
 with h_left:
     st.html(
         '<div class="mp-title">'
