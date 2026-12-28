@@ -44,6 +44,7 @@ from src.config import (  # noqa: E402
     LABEL_ID_TO_NAME,
     OUTPUTS_DIR,
 )
+from src.plot_style import ACCENT, CORAL, EMOTION_COLORS, NAVY, apply_studio_style, clean_ax  # noqa: E402
 
 
 def compute_entropy(counts: np.ndarray) -> tuple[float, float]:
@@ -97,7 +98,7 @@ def compute_token_mi_chi2(texts: list[str], labels: np.ndarray) -> pd.DataFrame:
 def run_eda() -> dict[str, object]:
     """Run full Module 1 EDA and save summary JSON + publication-quality plots."""
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-    sns.set_theme(style="whitegrid")
+    apply_studio_style()
 
     ds = load_dataset(DATASET_NAME, DATASET_CONFIG)
     dfs = {k: ds[k].to_pandas() for k in ("train", "validation", "test")}
@@ -203,71 +204,91 @@ def run_eda() -> dict[str, object]:
 
     # --- Plot 1: Class Distribution Across Splits ---
     class_order = [LABEL_ID_TO_NAME[i] for i in range(len(LABEL_ID_TO_NAME))]
-    fig, ax = plt.subplots(figsize=(9, 4.8))
+    fig, ax = plt.subplots(figsize=(9.2, 4.8))
     vc_train = train_df["label_name"].value_counts().reindex(class_order)
-    bars = ax.bar(vc_train.index, vc_train.values, color=sns.color_palette("muted", len(class_order)))
+    bar_colors = [EMOTION_COLORS[c] for c in class_order]
+    bars = ax.bar(vc_train.index, vc_train.values, color=bar_colors, width=0.62, edgecolor="none")
     for bar, val in zip(bars, vc_train.values):
         ax.text(
             bar.get_x() + bar.get_width() / 2.0,
-            val + 90,
+            val + 95,
             f"{val:,}\n({val / len(train_df) * 100:.1f}%)",
             ha="center",
             va="bottom",
-            fontsize=9,
+            fontsize=8.6,
+            color="#334155",
         )
+    clean_ax(ax, grid_axis="y")
     ax.set_title(
-        f"dair-ai/emotion Class Distribution (Train, n={len(train_df):,}) — "
-        f"Imbalance {split_stats['train']['imbalance_ratio_max_min']}x, "
-        f"H={split_stats['train']['entropy_bits']} bits"
+        f"Class distribution in train (n={len(train_df):,}, imbalance {split_stats['train']['imbalance_ratio_max_min']}x, H={split_stats['train']['entropy_bits']} bits)",
+        loc="left",
     )
-    ax.set_ylabel("Number of Samples")
+    ax.set_ylabel("Samples")
     ax.set_ylim(0, vc_train.max() * 1.18)
     plt.tight_layout()
-    fig.savefig(OUTPUTS_DIR / "m1_class_distribution.png", dpi=180, bbox_inches="tight")
+    fig.savefig(OUTPUTS_DIR / "m1_class_distribution.png", bbox_inches="tight")
     plt.close(fig)
 
     # --- Plot 2: Word Frequency & Stopword Identification ---
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.0))
     top_sw = sw_counts.most_common(15)
-    axes[0].barh([w for w, _ in reversed(top_sw)], [c for _, c in reversed(top_sw)], color="#C44E52")
-    axes[0].set_title(f"Top 15 NLTK Stopwords ({total_sw_tokens / total_tokens * 100:.1f}% of Train Tokens)")
+    axes[0].barh([w for w, _ in reversed(top_sw)], [c for _, c in reversed(top_sw)], color=CORAL, height=0.68)
+    clean_ax(axes[0], grid_axis="x")
+    axes[0].set_title(f"Top 15 NLTK stopwords ({total_sw_tokens / total_tokens * 100:.1f}% of train tokens)", loc="left")
     axes[0].set_xlabel("Frequency")
 
     top_non_sw = non_sw_counts.most_common(15)
-    axes[1].barh([w for w, _ in reversed(top_non_sw)], [c for _, c in reversed(top_non_sw)], color="#4C72B0")
-    axes[1].set_title("Top 15 Non-Stopword Content Tokens (Train)")
+    axes[1].barh([w for w, _ in reversed(top_non_sw)], [c for _, c in reversed(top_non_sw)], color=NAVY, height=0.68)
+    clean_ax(axes[1], grid_axis="x")
+    axes[1].set_title("Top 15 non-stopword content tokens (train)", loc="left")
     axes[1].set_xlabel("Frequency")
 
     plt.tight_layout()
-    fig.savefig(OUTPUTS_DIR / "m1_word_and_stopword_freq.png", dpi=180, bbox_inches="tight")
+    fig.savefig(OUTPUTS_DIR / "m1_word_and_stopword_freq.png", bbox_inches="tight")
     plt.close(fig)
 
     # --- Plot 3: Text Length Distribution & Per-Class Spread ---
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
-    sns.histplot(train_df["word_count"], bins=33, kde=True, ax=axes[0], color="#4C72B0")
-    axes[0].axvline(wl.median(), color="#DD8452", linestyle="--", label=f"Median = {wl.median():.0f}")
-    axes[0].axvline(wl.mean(), color="#C44E52", linestyle=":", label=f"Mean = {wl.mean():.1f}")
-    axes[0].set_title(f"Tweet Word-Length Distribution (Train, skew={wl.skew():.2f})")
-    axes[0].set_xlabel("Words per Tweet")
+    sns.histplot(train_df["word_count"], bins=33, kde=True, ax=axes[0], color=NAVY, alpha=0.72, edgecolor="white", linewidth=0.4)
+    axes[0].axvline(wl.median(), color=ACCENT, linestyle="--", linewidth=1.6, label=f"Median = {wl.median():.0f}")
+    axes[0].axvline(wl.mean(), color=CORAL, linestyle=":", linewidth=1.8, label=f"Mean = {wl.mean():.1f}")
+    clean_ax(axes[0], grid_axis="y")
+    axes[0].set_title(f"Word length distribution (train, skew={wl.skew():.2f})", loc="left")
+    axes[0].set_xlabel("Words per message")
+    axes[0].set_ylabel("Count")
     axes[0].legend()
 
-    sns.boxplot(data=train_df, x="label_name", y="word_count", order=class_order, ax=axes[1], hue="label_name", legend=False)
-    axes[1].set_title("Word Length by Emotion Class (Train)")
-    axes[1].set_xlabel("Emotion Class")
-    axes[1].set_ylabel("Words per Tweet")
+    sns.boxplot(
+        data=train_df,
+        x="label_name",
+        y="word_count",
+        order=class_order,
+        palette=EMOTION_COLORS,
+        hue="label_name",
+        legend=False,
+        width=0.56,
+        linewidth=1.1,
+        fliersize=2.2,
+        ax=axes[1],
+    )
+    clean_ax(axes[1], grid_axis="y")
+    axes[1].set_title("Word length by emotion class (train)", loc="left")
+    axes[1].set_xlabel("Emotion class")
+    axes[1].set_ylabel("Words per message")
 
     plt.tight_layout()
-    fig.savefig(OUTPUTS_DIR / "m1_text_length_distribution.png", dpi=180, bbox_inches="tight")
+    fig.savefig(OUTPUTS_DIR / "m1_text_length_distribution.png", bbox_inches="tight")
     plt.close(fig)
 
     # --- Plot 4: Top Discriminative Tokens by Mutual Information I(w; Y) ---
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(9.2, 5.0))
     top_mi_plot = top_mi_overall.iloc[::-1]
-    ax.barh(top_mi_plot["token"], top_mi_plot["mi_bits"], color="#55A868")
-    ax.set_title("Top 15 Emotion-Discriminative Tokens by Mutual Information I(w; Y) (Train)")
-    ax.set_xlabel("Mutual Information (bits)")
+    ax.barh(top_mi_plot["token"], top_mi_plot["mi_bits"], color=ACCENT, height=0.68)
+    clean_ax(ax, grid_axis="x")
+    ax.set_title("Top 15 emotion-discriminative tokens by mutual information I(w; Y)", loc="left")
+    ax.set_xlabel("Mutual information (bits)")
     plt.tight_layout()
-    fig.savefig(OUTPUTS_DIR / "m1_mutual_information_tokens.png", dpi=180, bbox_inches="tight")
+    fig.savefig(OUTPUTS_DIR / "m1_mutual_information_tokens.png", bbox_inches="tight")
     plt.close(fig)
 
     summary = {

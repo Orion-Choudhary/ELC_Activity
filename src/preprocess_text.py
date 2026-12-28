@@ -190,36 +190,37 @@ def _run_self_checks() -> None:
 
 def _save_before_after_plot(train_df: pd.DataFrame, out_path: Path) -> dict[str, float]:
     """Create Module 2 before-vs-after preprocessing comparison visual on train."""
+    from src.plot_style import ACCENT, NAVY, apply_studio_style, clean_ax
+
+    apply_studio_style()
     raw_lens = train_df["text"].str.split().str.len()
     clean_lens = train_df["clean_text"].str.split().str.len()
 
     raw_vocab = Counter(tok for s in train_df["text"] for tok in s.split())
     clean_vocab = Counter(tok for s in train_df["clean_text"] for tok in s.split())
 
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.9))
 
-    # Left: token length distribution before vs after
     bins = np.arange(0, 68, 2)
-    axes[0].hist(raw_lens, bins=bins, alpha=0.55, label=f"Raw (median={raw_lens.median():.0f}, mean={raw_lens.mean():.1f})", color="#4C72B0")
-    axes[0].hist(clean_lens, bins=bins, alpha=0.65, label=f"Cleaned (median={clean_lens.median():.0f}, mean={clean_lens.mean():.1f})", color="#DD8452")
-    axes[0].set_title("Token Length Distribution: Raw vs. Preprocessed (Train)")
-    axes[0].set_xlabel("Tokens per Tweet")
-    axes[0].set_ylabel("Document Count")
+    axes[0].hist(raw_lens, bins=bins, alpha=0.48, label=f"Raw (median={raw_lens.median():.0f}, mean={raw_lens.mean():.1f})", color=NAVY, edgecolor="white", linewidth=0.4)
+    axes[0].hist(clean_lens, bins=bins, alpha=0.72, label=f"Cleaned (median={clean_lens.median():.0f}, mean={clean_lens.mean():.1f})", color=ACCENT, edgecolor="white", linewidth=0.4)
+    clean_ax(axes[0], grid_axis="y")
+    axes[0].set_title("Token length distribution: raw vs. preprocessed (train)", loc="left")
+    axes[0].set_xlabel("Tokens per message")
+    axes[0].set_ylabel("Document count")
     axes[0].legend()
-    axes[0].grid(axis="y", alpha=0.3)
 
-    # Right: top 12 tokens after preprocessing
     top_clean = clean_vocab.most_common(12)
     words = [w for w, _ in reversed(top_clean)]
     counts = [c for _, c in reversed(top_clean)]
-    axes[1].barh(words, counts, color="#55A868")
-    axes[1].set_title("Top 12 Tokens After Negation-Aware Preprocessing (Train)")
+    axes[1].barh(words, counts, color=ACCENT, height=0.68)
+    clean_ax(axes[1], grid_axis="x")
+    axes[1].set_title("Top 12 tokens after negation-aware preprocessing", loc="left")
     axes[1].set_xlabel("Frequency")
-    axes[1].grid(axis="x", alpha=0.3)
 
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
     return {

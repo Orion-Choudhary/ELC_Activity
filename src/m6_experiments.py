@@ -129,18 +129,25 @@ def main():
         notes.append(f"- {kind} — {int(group.flipped.sum())}/6 label changes, "
                      f"{group.shift_pp.mean():+.2f} percentage points on average. {reasons[kind]}")
     (OUTPUTS_DIR / "m6_observations.md").write_text("\n".join(notes)+"\n", encoding="utf8")
+    from src.plot_style import apply_studio_style
+
+    apply_studio_style()
     table = variants.pivot(index="base_text", columns="condition", values="shift_pp")
-    fig, ax = plt.subplots(figsize=(10, 4.8), layout="constrained")
+    fig, ax = plt.subplots(figsize=(10.2, 4.6), layout="constrained")
     limit = max(1, abs(table.values).max())
-    ax.imshow(table.values, cmap="RdBu", vmin=-limit, vmax=limit, aspect="auto")
+    ax.imshow(table.values, cmap="RdBu_r", vmin=-limit, vmax=limit, aspect="auto")
     ax.set_xticks(range(len(table.columns)), table.columns)
     ax.set_yticks(range(len(table)), table.index)
-    ax.set_title("Change in winning confidence (percentage points)", pad=18, weight="bold")
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.set_title("Change in winning confidence across single-condition edits (percentage points)", loc="left", pad=12)
     for i, row in enumerate(table.values):
         for j, v in enumerate(row):
             ax.text(j, i, f"{v:+.1f}" if abs(v) >= .05 else "0.0", ha="center", va="center",
-                    color="white" if abs(v) > .55*limit else "#162a40")
-    fig.savefig(OUTPUTS_DIR / "m6_perturbation_shifts.png", dpi=180)
+                    fontsize=9.2, fontweight="semibold" if abs(v) > 5 else "normal",
+                    color="white" if abs(v) > .55*limit else "#0f172a")
+    fig.savefig(OUTPUTS_DIR / "m6_perturbation_shifts.png", bbox_inches="tight")
     plt.close(fig)
 
 

@@ -86,26 +86,80 @@ def render_history_chart(history: list[dict[str, int]]) -> None:
     frame = pd.DataFrame(history).rename(columns=str.title)
     frame["Event"] = range(1, len(frame) + 1)
     long_df = frame.melt("Event", var_name="Emotion", value_name="Count")
-    chart = (
+
+    domain = [k.title() for k in COLORS]
+    palette = list(COLORS.values())
+    color_enc = alt.Color(
+        "Emotion:N",
+        scale=alt.Scale(domain=domain, range=palette),
+        legend=alt.Legend(
+            orient="top-left",
+            direction="horizontal",
+            title=None,
+            symbolType="circle",
+            symbolSize=70,
+            labelFont="Instrument Sans, sans-serif",
+            labelFontSize=12,
+            labelColor="#334155",
+            columnPadding=16,
+            offset=8,
+        ),
+    )
+    x_enc = alt.X(
+        "Event:Q",
+        title="Stream event",
+        scale=alt.Scale(domain=[1, max(2, len(frame))], nice=False),
+        axis=alt.Axis(tickMinStep=1, tickCount=8, grid=False, domainColor="#e2e8f0", tickColor="#e2e8f0"),
+    )
+    y_max = max(3, int(long_df["Count"].max()) + 1)
+    y_enc = alt.Y(
+        "Count:Q",
+        title="Window count",
+        scale=alt.Scale(domain=[0, y_max], nice=False),
+        axis=alt.Axis(tickMinStep=1, grid=True, gridDash=[3, 3], gridColor="#e2e8f0", domain=False, tickSize=0),
+    )
+
+    nearest = alt.selection_point(nearest=True, on="pointerover", fields=["Event"], empty=False)
+
+    area = (
         alt.Chart(long_df)
-        .mark_line(strokeWidth=2.2, point=len(frame) < 3)
+        .mark_area(interpolate="monotone", opacity=0.07)
+        .encode(x=x_enc, y=y_enc, color=color_enc)
+    )
+    lines = (
+        alt.Chart(long_df)
+        .mark_line(interpolate="monotone", strokeWidth=2.4)
+        .encode(x=x_enc, y=y_enc, color=color_enc)
+    )
+    points = (
+        lines.mark_circle(size=55, stroke="#ffffff", strokeWidth=1.5)
+        .encode(opacity=alt.condition(nearest, alt.value(1), alt.value(0)))
+    )
+    selectors = (
+        alt.Chart(frame)
+        .mark_rule(color="#cbd5e1", strokeWidth=1.2, strokeDash=[3, 3])
         .encode(
-            x=alt.X(
-                "Event:Q",
-                scale=alt.Scale(domain=[1, max(2, len(frame))], nice=False),
-                axis=alt.Axis(tickMinStep=1, tickCount=8, grid=False),
-            ),
-            y=alt.Y("Count:Q", title="Rolling window count", axis=alt.Axis(tickMinStep=1)),
-            color=alt.Color(
-                "Emotion:N",
-                scale=alt.Scale(domain=[k.title() for k in COLORS], range=list(COLORS.values())),
-                legend=alt.Legend(orient="bottom", title=None, columns=6),
-            ),
-            tooltip=["Event:Q", "Emotion:N", "Count:Q"],
+            x="Event:Q",
+            opacity=alt.condition(nearest, alt.value(0.9), alt.value(0)),
+            tooltip=[alt.Tooltip("Event:Q", title="Event")]
+            + [alt.Tooltip(f"{col}:Q", title=col) for col in domain],
         )
-        .properties(height=300)
-        .configure_view(strokeWidth=0)
-        .configure_axis(labelColor="#52606d", titleColor="#52606d", gridColor="#edf1f5")
+        .add_params(nearest)
+    )
+
+    chart = (
+        alt.layer(area, lines, points, selectors)
+        .properties(height=310, padding={"top": 8, "right": 12, "bottom": 4, "left": 4})
+        .configure_view(strokeWidth=0, fill="#ffffff")
+        .configure_axis(
+            labelFont="JetBrains Mono, monospace",
+            labelFontSize=11,
+            labelColor="#64748b",
+            titleFont="Instrument Sans, sans-serif",
+            titleFontSize=12,
+            titleColor="#475569",
+            titlePadding=10,
+        )
     )
     st.altair_chart(chart, width="stretch")
 

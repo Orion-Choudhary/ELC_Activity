@@ -102,42 +102,50 @@ def compute_split_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, o
 
 def save_confusion_matrix_plot(y_true: np.ndarray, y_pred: np.ndarray, out_path: Path) -> None:
     """Save side-by-side raw count and row-normalized confusion matrix heatmaps."""
+    from src.plot_style import apply_studio_style
+
+    apply_studio_style()
     cm_raw = confusion_matrix(y_true, y_pred, labels=CLASS_IDS)
     cm_norm = cm_raw.astype(np.float64) / np.maximum(cm_raw.sum(axis=1, keepdims=True), 1)
 
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.6))
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.4))
 
     sns.heatmap(
         cm_raw,
         annot=True,
         fmt="d",
-        cmap="Blues",
+        cmap="GnBu",
+        linewidths=0.6,
+        linecolor="#ffffff",
         xticklabels=CLASS_NAMES,
         yticklabels=CLASS_NAMES,
         cbar=False,
         ax=axes[0],
     )
-    axes[0].set_title(f"Test Confusion Matrix — Raw Counts (n={len(y_true):,})")
-    axes[0].set_xlabel("Predicted Label")
-    axes[0].set_ylabel("True Label")
+    axes[0].set_title(f"Test confusion matrix: raw counts (n={len(y_true):,})", loc="left")
+    axes[0].set_xlabel("Predicted label")
+    axes[0].set_ylabel("True label")
 
     sns.heatmap(
         cm_norm,
         annot=True,
         fmt=".2f",
-        cmap="YlGnBu",
+        cmap="GnBu",
         vmin=0.0,
         vmax=1.0,
+        linewidths=0.6,
+        linecolor="#ffffff",
         xticklabels=CLASS_NAMES,
         yticklabels=CLASS_NAMES,
+        cbar_kws={"shrink": 0.82},
         ax=axes[1],
     )
-    axes[1].set_title("Test Confusion Matrix — Row-Normalized (Recall)")
-    axes[1].set_xlabel("Predicted Label")
-    axes[1].set_ylabel("True Label")
+    axes[1].set_title("Test confusion matrix: row-normalized recall", loc="left")
+    axes[1].set_xlabel("Predicted label")
+    axes[1].set_ylabel("True label")
 
     plt.tight_layout()
-    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -192,26 +200,29 @@ def save_learning_curve_plot(
     f1_tr_mean, f1_tr_std = lc_f1[1].mean(axis=1), lc_f1[1].std(axis=1)
     f1_va_mean, f1_va_std = lc_f1[2].mean(axis=1), lc_f1[2].std(axis=1)
 
-    fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.2))
+    from src.plot_style import ACCENT, NAVY, apply_studio_style, clean_ax
+
+    apply_studio_style()
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.0))
 
     for ax, tr_m, tr_s, va_m, va_s, metric_name in [
         (axes[0], acc_tr_mean, acc_tr_std, acc_va_mean, acc_va_std, "Accuracy"),
         (axes[1], f1_tr_mean, f1_tr_std, f1_va_mean, f1_va_std, "Macro F1"),
     ]:
-        ax.plot(sizes, tr_m, "o-", color="#4C72B0", label=f"Train {metric_name}")
-        ax.fill_between(sizes, tr_m - tr_s, tr_m + tr_s, color="#4C72B0", alpha=0.18)
-        ax.plot(sizes, va_m, "o-", color="#DD8452", label=f"CV Val {metric_name}")
-        ax.fill_between(sizes, va_m - va_s, va_m + va_s, color="#DD8452", alpha=0.18)
+        ax.plot(sizes, tr_m, "o-", color=NAVY, linewidth=2.0, markersize=5.5, label=f"Train {metric_name}")
+        ax.fill_between(sizes, tr_m - tr_s, tr_m + tr_s, color=NAVY, alpha=0.14)
+        ax.plot(sizes, va_m, "o-", color=ACCENT, linewidth=2.2, markersize=5.5, label=f"CV Val {metric_name}")
+        ax.fill_between(sizes, va_m - va_s, va_m + va_s, color=ACCENT, alpha=0.16)
         gap = float(tr_m[-1] - va_m[-1])
-        ax.set_title(f"Learning Curve — {metric_name} (Final Gap = {gap:.4f})")
-        ax.set_xlabel("Training Examples")
+        clean_ax(ax, grid_axis="y")
+        ax.set_title(f"Learning curve: {metric_name} (final gap = {gap:.4f})", loc="left")
+        ax.set_xlabel("Training examples")
         ax.set_ylabel(metric_name)
-        ax.set_ylim(0.50, 1.02)
-        ax.grid(alpha=0.3)
+        ax.set_ylim(0.55, 1.02)
         ax.legend(loc="lower right")
 
     plt.tight_layout()
-    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
     acc_gap = float(acc_tr_mean[-1] - acc_va_mean[-1])
